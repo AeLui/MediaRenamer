@@ -7,6 +7,13 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ## [Unreleased]
 
+### Security
+
+- Java runtime updated to SapMachine 21.0.13.1.
+- Includes the changes of 2.9.2, whose release was not published: the bundled libraries are on their latest versions
+  (Groovy 6.0.1, FlatLaf 3.8, RSyntaxTextArea 4.0.2, JNA 5.19.1) and formats cannot start programs or run code on
+  other threads with the new Groovy 6 features.
+
 ## [2.9.2] - 2026-12-14
 
 ### Security
