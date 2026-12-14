@@ -7,6 +7,8 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ## [Unreleased]
 
+## [2.9.2] - 2026-12-14
+
 ### Security
 
 - Updated the bundled libraries to their latest versions (Groovy 6.0.1, FlatLaf 3.8, RSyntaxTextArea 4.0.2, JNA 5.19.1);
@@ -90,7 +92,8 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 - OMDb (poor results): profiles and preferences that used it switch to TheMovieDB.
 - The action selector in profiles: profiles no longer set the action.
 
-[Unreleased]: https://github.com/AeLui/MediaRenamer/compare/v2.9.1...HEAD
+[Unreleased]: https://github.com/AeLui/MediaRenamer/compare/v2.9.2...HEAD
+[2.9.2]: https://github.com/AeLui/MediaRenamer/compare/v2.9.1...v2.9.2
 [2.9.1]: https://github.com/AeLui/MediaRenamer/compare/v2.9.0...v2.9.1
 [2.9.0]: https://github.com/AeLui/MediaRenamer/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/AeLui/MediaRenamer/compare/v2.7.1...v2.8.0
