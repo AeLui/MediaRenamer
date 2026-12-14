@@ -7,6 +7,8 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ## [Unreleased]
 
+## [2.9.3] - 2026-12-14
+
 ### Security
 
 - Java runtime updated to SapMachine 21.0.13.1.
@@ -99,7 +101,8 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 - OMDb (poor results): profiles and preferences that used it switch to TheMovieDB.
 - The action selector in profiles: profiles no longer set the action.
 
-[Unreleased]: https://github.com/AeLui/MediaRenamer/compare/v2.9.2...HEAD
+[Unreleased]: https://github.com/AeLui/MediaRenamer/compare/v2.9.3...HEAD
+[2.9.3]: https://github.com/AeLui/MediaRenamer/compare/v2.9.2...v2.9.3
 [2.9.2]: https://github.com/AeLui/MediaRenamer/compare/v2.9.1...v2.9.2
 [2.9.1]: https://github.com/AeLui/MediaRenamer/compare/v2.9.0...v2.9.1
 [2.9.0]: https://github.com/AeLui/MediaRenamer/compare/v2.8.0...v2.9.0
