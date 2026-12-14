@@ -104,7 +104,7 @@ com.mediarenamer
   `@TimedInterrupt(10 s)` and `@ThreadInterrupt` through `ASTTransformationCustomizer`s; at most 1000 compiled blocks are
   cached, then the cache and the `GroovyClassLoader` are replaced so old classes can be unloaded. `@Grab` is disabled.
 - `FormatSecurity`: `CompilationCustomizer` at `CONVERSION` (before any AST transformation) that rejects by name what a
-  block must not do (processes, reflection, class loading, file writing, network, imports, annotations, dynamic names).
+  block must not do (processes, other threads, reflection, class loading, file writing, network, imports, annotations, dynamic names).
   See [FORMAT.md](FORMAT.md#security-restrictions).
 - `BindingNameCustomizer`: makes a variable named like an imported class (`{XEM.scene}`) read the variable, not the
   class (unless the block declares that name itself).
@@ -214,7 +214,7 @@ preferences are written atomically (temporary file + rename): a crash while savi
 
 | Library | Use |
 |---|---|
-| Groovy 4 (`groovy`, `groovy-json`) | Formats and JSON parsing |
+| Groovy 6 (`groovy`, `groovy-json`) | Formats and JSON parsing |
 | JNA 5 | Loading `MediaInfo.dll`, DPAPI |
 | FlatLaf | Look & feel |
 | RSyntaxTextArea | Format editor |

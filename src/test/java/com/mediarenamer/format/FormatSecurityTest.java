@@ -48,6 +48,20 @@ class FormatSecurityTest {
         }
     }
 
+    /** GDK methods added by Groovy 5/6 that start processes, run code on other threads or wrap method closures. */
+    @Test
+    void newerGroovyProcessAndThreadMethodsAreRejected() {
+        for (String expr : List.of("{['cmd', '/c', 'calc'].pipeline()}", "{[['cmd', '/c', 'calc']].pipeline()}", "{'calc'.toProcessBuilder()}",
+                "{['calc'].toProcessBuilder()}", "{n.onExit { }}", "{n.waitForResult()}", "{n.submit { }}", "{n.withMethodClosure(null)}",
+                "{[1, 2].eachParallel { }}", "{[1, 2].collectParallel { it }}", "{(1..1000000).sumParallel()}", "{[1].findAnyParallel { true }}",
+                "{async { 1 }}", "{def t = async { 1 }; await t}", "{await(async { 1 })}", "{def f = async { -> 1 }; f()}", "{def g = { -> yield return 1 }; g().toList()}",
+                "{groovy.concurrent.Agent.create(1)}", "{groovy.concurrent.Actor.reactor { it }}",
+                "{org.apache.groovy.runtime.async.AsyncSupport.toString()}", "{java.util.concurrent.Executors.newCachedThreadPool()}")) {
+            assertDenied(expr);
+        }
+        assertTrue(FormatSecurity.isBlockedMethod("anyFutureParallel"), "every *Parallel method runs on the shared fork-join pool");
+    }
+
     @Test
     void ordinaryFormatCodeIsAllowed(@TempDir Path dir) throws Exception {
         Movie m = new Movie("Avatar", List.of("Avatar: The Way"), 2009, 0, 19995, Locale.US);

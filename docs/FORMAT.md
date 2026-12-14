@@ -46,7 +46,10 @@ Literal text and `{...}` blocks with **Groovy** code.
 Formats are often copied from forums or shared profiles, so a block cannot do anything dangerous. These are rejected
 when the format is compiled, with `SecurityError: not allowed in formats: …`:
 
-- running programs (`'cmd'.execute()`, `Runtime`, `ProcessBuilder`), `System`, threads and `exit`;
+- running programs (`'cmd'.execute()`, `pipeline()`, `toProcessBuilder()`, `Runtime`, `ProcessBuilder`), `System` and `exit`;
+- running code on other threads, outside the 10 s limit: `Thread`, executors (`java.util.concurrent`, `submit`),
+  the `*Parallel` collection methods (`eachParallel`, `collectParallel`…), `async`/`await`, generators
+  (`yield return`) and actors/agents (`groovy.concurrent`);
 - classes, reflection and class loading (`.class`, `getClass()`, `metaClass`, `Class.forName`, `invokeMethod`,
   `java.lang.reflect`), evaluating more code (`evaluate`, `GroovyShell`, `Eval`), annotations (`@Grab`, `@ASTTest`),
   `import` and class declarations;

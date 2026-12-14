@@ -140,7 +140,7 @@ take them from the app run with `-Dmediarenamer.data=<temp folder>`, never with 
 | `SettingsSecretsTest` | API key encryption (DPAPI on Windows), migration of a plain-text file without losing preferences, undecryptable value, re-encryption of FileRenamer's DPAPI keys |
 | `WebRequestXmlTest` | XML parsing without XXE: external entities and parameter-entity exfiltration are not read, entity expansion is limited, normal documents and plain DOCTYPEs still parse |
 | `WebRequestLimitsTest` | 64 MB body limit, gzip bomb rejected, purge of the expired cache |
-| `FormatSecurityTest` | Format blacklist: processes, reflection, file writing, network, annotations, imports rejected; ordinary code and **every `{...}` example of the docs** still compile |
+| `FormatSecurityTest` | Format blacklist: processes, other threads (Groovy 6 `async`/`await`, generators, `*Parallel`, `groovy.concurrent`), reflection, file writing, network, annotations, imports rejected; ordinary code and **every `{...}` example of the docs** still compile |
 | `ExpressionLimitsTest` | Endless block stopped after 10 s, interruptible evaluation, endless recursion only empties its block, error messages, `@Grab` off, compiled-class cache reset |
 | `FilePathSafetyTest` | Dot-only segments from block values or block code removed, literal `../` kept, empty leading block does not make the target absolute, control characters removed |
 | `BatchCollisionTest` | Same target twice in one run (every policy, test mode, case-insensitive), pending source never replaced, indexing skips reserved names |
@@ -219,7 +219,9 @@ instead of leaving it silent. Review the change against this list before closing
   see `ExpressionFileFormat`); validate names with `FileUtilities`/`NameValidator`.
 - **Format code**: everything that compiles user Groovy goes through `ExpressionFormat` (blacklist `FormatSecurity`,
   time limit). A new global function, variable or extension method must not give a way around it (no access to
-  processes, reflection, class loaders, file writing or the network); add the case to `FormatSecurityTest`.
+  processes, other threads, reflection, class loaders, file writing or the network); add the case to `FormatSecurityTest`.
+  After a Groovy upgrade, diff the GDK extension methods (`DefaultGroovyMethods`, `ProcessGroovyMethods`…), the AST
+  node types and the parser rules against the previous version and block whatever starts processes or threads.
 - **External programs and native libraries**: only absolute paths (preference, `lib` next to the application,
   Program Files, absolute `PATH` entries), never the working directory; arguments as a list, never a shell command
   string; always a timeout (`util.Processes`).

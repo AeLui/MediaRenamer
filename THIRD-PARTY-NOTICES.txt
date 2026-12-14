@@ -15,14 +15,14 @@ Summary
 
   Component                    Version       License (SPDX)
   ---------------------------  ------------  ------------------------------------
-  Apache Groovy (groovy)       4.0.24        Apache-2.0
-  Apache Groovy (groovy-json)  4.0.24        Apache-2.0
+  Apache Groovy (groovy)       6.0.1         Apache-2.0
+  Apache Groovy (groovy-json)  6.0.1         Apache-2.0
     in groovy: ANTLR 4         repackaged    BSD-3-Clause
     in groovy: ASM             repackaged    BSD-3-Clause
     in groovy: picocli         repackaged    Apache-2.0
-  FlatLaf                      3.5.4         Apache-2.0
-  RSyntaxTextArea              3.5.3         BSD-3-Clause
-  Java Native Access (JNA)     5.15.0        Apache-2.0 OR LGPL-2.1-or-later
+  FlatLaf                      3.8           Apache-2.0
+  RSyntaxTextArea              4.0.2         BSD-3-Clause
+  Java Native Access (JNA)     5.19.1        Apache-2.0 OR LGPL-2.1-or-later
                                              (used under Apache-2.0)
     in JNA: libffi             native        MIT
   Java runtime: SapMachine     21.0.13.0.3   GPL-2.0-only WITH
@@ -51,10 +51,10 @@ MediaRenamer logo and icons are drawn by MediaRenamer's own code.
 
 
 ===============================================================================
-1. Apache Groovy 4.0.24 (groovy, groovy-json)
+1. Apache Groovy 6.0.1 (groovy, groovy-json)
 ===============================================================================
 
-Copyright 2003-2023 The Apache Software Foundation
+Copyright 2003-2026 The Apache Software Foundation
 License:  Apache License 2.0 (Apache-2.0), full text in section 8
 URL:      https://groovy-lang.org
 
@@ -63,10 +63,10 @@ groovyjarjarantlr4, BSD-3-Clause), ASM (package groovyjarjarasm, BSD-3-Clause)
 and picocli (package groovyjarjarpicocli, Apache-2.0, Copyright 2017 Remko
 Popma, https://picocli.info). Their licenses follow the NOTICE.
 
---- NOTICE (META-INF/NOTICE of groovy-4.0.24.jar) ---
+--- NOTICE (META-INF/NOTICE of groovy-6.0.1.jar) ---
 
 Apache Groovy
-Copyright 2003-2023 The Apache Software Foundation
+Copyright 2003-2026 The Apache Software Foundation
 
 This product includes software developed at
 The Apache Software Foundation (http://www.apache.org/).
@@ -74,7 +74,7 @@ The Apache Software Foundation (http://www.apache.org/).
 This product includes/uses ANTLR4 (https://github.com/antlr/antlr4)
 Copyright (c) 2012-2017 The ANTLR Project. All rights reserved.
 
---- ANTLR 4 license (META-INF/licenses/antlr4-license.txt of groovy-4.0.24.jar) ---
+--- ANTLR 4 license (META-INF/licenses/antlr4-license.txt of groovy-6.0.1.jar) ---
 
 ANTLR 4 License
 
@@ -105,7 +105,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
---- ASM license (META-INF/licenses/asm-license.txt of groovy-4.0.24.jar) ---
+--- ASM license (META-INF/licenses/asm-license.txt of groovy-6.0.1.jar) ---
 
 ASM License
 
@@ -142,12 +142,12 @@ THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ===============================================================================
-2. FlatLaf 3.5.4
+2. FlatLaf 3.8
 ===============================================================================
 
 Copyright 2019 FormDev Software GmbH
 License:  Apache License 2.0 (Apache-2.0), full text in section 8
-          (META-INF/LICENSE of flatlaf-3.5.4.jar; the project has no NOTICE)
+          (META-INF/LICENSE of flatlaf-3.8.jar; the project has no NOTICE)
 URL:      https://github.com/JFormDesigner/FlatLaf
 
 The flatlaf jar includes FlatLaf's own small native libraries for Windows,
@@ -155,14 +155,14 @@ macOS and Linux, under the same license.
 
 
 ===============================================================================
-3. RSyntaxTextArea 3.5.3
+3. RSyntaxTextArea 4.0.2
 ===============================================================================
 
 Copyright (c) 2021, Robert Futrell
 License:  BSD 3-Clause (BSD-3-Clause)
 URL:      https://github.com/bobbylight/RSyntaxTextArea
 
---- LICENSE (META-INF/LICENSE of rsyntaxtextarea-3.5.3.jar) ---
+--- LICENSE (META-INF/LICENSE of rsyntaxtextarea-4.0.2.jar) ---
 
 Copyright (c) 2021, Robert Futrell
 All rights reserved.
@@ -174,15 +174,15 @@ modification, are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright
       notice, this list of conditions and the following disclaimer in the
       documentation and/or other materials provided with the distribution.
-    * Neither the name of the author nor the names of its contributors may
-      be used to endorse or promote products derived from this software
+    * Neither the name of the copyright holder nor the names of its contributors
+      may be used to endorse or promote products derived from this software
       without specific prior written permission.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
 ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
 WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
-DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
 (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
 LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
 ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
@@ -191,7 +191,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ===============================================================================
-4. Java Native Access (JNA) 5.15.0
+4. Java Native Access (JNA) 5.19.1
 ===============================================================================
 
 Copyright (c) 2007-2015 Timothy Wall and other JNA contributors
@@ -201,9 +201,9 @@ License:  Apache-2.0 OR LGPL-2.1-or-later (dual licensed). MediaRenamer uses
           META-INF/LGPL2.1).
 URL:      https://github.com/java-native-access/jna
 
---- LICENSE (META-INF/LICENSE of jna-5.15.0.jar) ---
+--- LICENSE (META-INF/LICENSE of jna-5.19.1.jar) ---
 
-SPDX-License-Identifier: Apache-2.0 OR LGPL-2.1
+SPDX-License-Identifier: Apache-2.0 OR LGPL-2.1-or-later
 
 Java Native Access (JNA) is licensed under the LGPL, version 2.1
 or later, or (from version 4.0 onward) the Apache License,
@@ -239,7 +239,7 @@ The native "jnidispatch" libraries bundled in the JNA jar are built with libffi.
 License:  MIT
 URL:      https://sourceware.org/libffi/
 
---- LICENSE (native/libffi/LICENSE of JNA 5.15.0) ---
+--- LICENSE (native/libffi/LICENSE of JNA 5.19.1) ---
 
 libffi - Copyright (c) 1996-2022  Anthony Green, Red Hat, Inc and others.
 See source files for details.
@@ -754,7 +754,7 @@ https://jrsoftware.org/
 ===============================================================================
 
 Applies to Apache Groovy, picocli, FlatLaf and JNA (as elected above).
-Text from META-INF/LICENSE of flatlaf-3.5.4.jar.
+Text from META-INF/LICENSE of flatlaf-3.8.jar.
 
                                  Apache License
                            Version 2.0, January 2004

@@ -51,7 +51,9 @@ final class FormatSecurity extends CompilationCustomizer {
             "ServerSocket", "DatagramSocket", "HttpClient", "Unsafe", "MethodHandles", "Proxy", "ObjectInputStream",
             "ScriptEngineManager", "Executors", "ForkJoinPool", "CompletableFuture", "Timer");
     static final List<String> BLOCKED_PACKAGES = List.of("java.lang.reflect.", "java.lang.invoke.", "java.net.", "java.nio.channels.",
-            "java.nio.file.", "javax.script.", "groovy.grape.", "groovy.lang.Groovy", "org.codehaus.groovy.", "sun.", "jdk.", "com.sun.");
+            "java.nio.file.", "javax.script.", "groovy.grape.", "groovy.lang.Groovy", "org.codehaus.groovy.", "sun.", "jdk.", "com.sun.",
+            // other threads, outside the time limit: executors, Groovy 6 actors/agents/async runtime
+            "java.util.concurrent.", "groovy.concurrent.", "org.apache.groovy.");
     /** Rejected on any receiver (format code has no static types). */
     static final Set<String> BLOCKED_METHODS = Set.of("execute", "exec", "exit", "halt", "forName", "loadClass", "defineClass",
             "newInstance", "getDeclaredMethod", "getDeclaredMethods", "getDeclaredField", "getDeclaredFields", "getDeclaredConstructor",
@@ -61,9 +63,19 @@ final class FormatSecurity extends CompilationCustomizer {
             "withWriterAppend", "withOutputStream", "withPrintWriter", "withDataOutputStream", "withObjectOutputStream", "newWriter",
             "newOutputStream", "newPrintWriter", "newObjectInputStream", "setText", "setBytes", "append", "createNewFile", "mkdir",
             "mkdirs", "setExecutable", "setWritable", "setReadable", "setLastModified", "toURL", "openConnection", "openStream",
-            "getBinding", "setBinding", "run", "start", "interrupt", "sleep", "wait", "notify", "notifyAll");
+            "getBinding", "setBinding", "run", "start", "interrupt", "sleep", "wait", "notify", "notifyAll",
+            // Groovy 5/6 GDK: start processes, wait on them, run closures on executors, wrap method closures
+            "pipeline", "toProcessBuilder", "onExit", "waitForResult", "submit", "withMethodClosure", "async", "await");
     static final Set<String> BLOCKED_PROPERTIES = Set.of("class", "metaClass", "classLoader", "declaredMethods", "declaredFields",
             "methods", "fields", "binding", "runtime", "properties");
+
+    /**
+     * Whether a method name is rejected on any receiver. The {@code *Parallel} GDK methods (Groovy 5+) run the closure
+     * on the shared fork-join pool, outside the time limit and the thread interruption checks of the format.
+     */
+    static boolean isBlockedMethod(String name) {
+        return BLOCKED_METHODS.contains(name) || name.endsWith("Parallel");
+    }
 
     FormatSecurity() {
         super(CompilePhase.CONVERSION);
@@ -163,7 +175,7 @@ final class FormatSecurity extends CompilationCustomizer {
             if (!(name instanceof ConstantExpression c) || !(c.getValue() instanceof String s)) {
                 throw denied("dynamic method names");
             }
-            if (BLOCKED_METHODS.contains(s)) {
+            if (isBlockedMethod(s)) {
                 throw denied(s + "()");
             }
         }
@@ -177,7 +189,7 @@ final class FormatSecurity extends CompilationCustomizer {
 
         @Override
         public void visitStaticMethodCallExpression(StaticMethodCallExpression call) {
-            if (BLOCKED_METHODS.contains(call.getMethod())) {
+            if (isBlockedMethod(call.getMethod())) {
                 throw denied(call.getMethod() + "()");
             }
             checkType(call.getOwnerType().getName());

@@ -7,6 +7,13 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ## [Unreleased]
 
+### Security
+
+- Updated the bundled libraries to their latest versions (Groovy 6.0.1, FlatLaf 3.8, RSyntaxTextArea 4.0.2, JNA 5.19.1);
+  no known vulnerabilities in any of them.
+- Formats can no longer start programs or run code on other threads with the new Groovy 6 features (`pipeline()`,
+  `async`/`await`, generators, parallel collection methods, actors and agents).
+
 ## [2.9.1] - 2026-11-04
 
 ### Fixed

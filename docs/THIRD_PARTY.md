@@ -6,13 +6,13 @@ from the artifact itself (the jar's `META-INF`, or the upstream `LICENSE` at the
 
 | Component | Version | License (SPDX) | Copyright | URL |
 |---|---|---|---|---|
-| Apache Groovy (`groovy`, `groovy-json`) | 4.0.24 | Apache-2.0 (with NOTICE) | The Apache Software Foundation | https://groovy-lang.org |
+| Apache Groovy (`groovy`, `groovy-json`) | 6.0.1 | Apache-2.0 (with NOTICE) | The Apache Software Foundation | https://groovy-lang.org |
 | ↳ ANTLR 4 (repackaged inside `groovy`) | — | BSD-3-Clause | The ANTLR Project | https://github.com/antlr/antlr4 |
 | ↳ ASM (repackaged inside `groovy`) | — | BSD-3-Clause | INRIA, France Telecom | https://asm.ow2.io |
 | ↳ picocli (repackaged inside `groovy`) | — | Apache-2.0 | Remko Popma | https://picocli.info |
-| FlatLaf | 3.5.4 | Apache-2.0 | FormDev Software GmbH | https://github.com/JFormDesigner/FlatLaf |
-| RSyntaxTextArea | 3.5.3 | BSD-3-Clause | Robert Futrell | https://github.com/bobbylight/RSyntaxTextArea |
-| Java Native Access (JNA) | 5.15.0 | Apache-2.0 OR LGPL-2.1-or-later (used under Apache-2.0) | Timothy Wall and contributors | https://github.com/java-native-access/jna |
+| FlatLaf | 3.8 | Apache-2.0 | FormDev Software GmbH | https://github.com/JFormDesigner/FlatLaf |
+| RSyntaxTextArea | 4.0.2 | BSD-3-Clause | Robert Futrell | https://github.com/bobbylight/RSyntaxTextArea |
+| Java Native Access (JNA) | 5.19.1 | Apache-2.0 OR LGPL-2.1-or-later (used under Apache-2.0) | Timothy Wall and contributors | https://github.com/java-native-access/jna |
 | ↳ libffi (inside the JNA native libraries) | — | MIT | Anthony Green, Red Hat, Inc. and others | https://sourceware.org/libffi/ |
 | Java runtime: SapMachine (OpenJDK build) | 21.0.13.0.3 | GPL-2.0-only WITH Classpath-exception-2.0 (+ notices in `runtime\legal`) | Oracle and/or its affiliates, SAP SE and others | https://sapmachine.io |
 | Inno Setup (installer only, not installed) | 6 | Inno Setup License (permissive) | Jordan Russell, Martijn Laan | https://jrsoftware.org/isinfo.php |
