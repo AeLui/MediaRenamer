@@ -15,13 +15,13 @@ Summary
 
   Component                    Version       License (SPDX)
   ---------------------------  ------------  ------------------------------------
-  Apache Groovy (groovy)       6.0.1         Apache-2.0
-  Apache Groovy (groovy-json)  6.0.1         Apache-2.0
+  Apache Groovy (groovy)       6.0.2         Apache-2.0
+  Apache Groovy (groovy-json)  6.0.2         Apache-2.0
     in groovy: ANTLR 4         repackaged    BSD-3-Clause
     in groovy: ASM             repackaged    BSD-3-Clause
     in groovy: picocli         repackaged    Apache-2.0
   FlatLaf                      3.8           Apache-2.0
-  RSyntaxTextArea              4.0.2         BSD-3-Clause
+  RSyntaxTextArea              4.1.0         BSD-3-Clause
   Java Native Access (JNA)     5.19.1        Apache-2.0 OR LGPL-2.1-or-later
                                              (used under Apache-2.0)
     in JNA: libffi             native        MIT
@@ -51,7 +51,7 @@ MediaRenamer logo and icons are drawn by MediaRenamer's own code.
 
 
 ===============================================================================
-1. Apache Groovy 6.0.1 (groovy, groovy-json)
+1. Apache Groovy 6.0.2 (groovy, groovy-json)
 ===============================================================================
 
 Copyright 2003-2026 The Apache Software Foundation
@@ -63,7 +63,7 @@ groovyjarjarantlr4, BSD-3-Clause), ASM (package groovyjarjarasm, BSD-3-Clause)
 and picocli (package groovyjarjarpicocli, Apache-2.0, Copyright 2017 Remko
 Popma, https://picocli.info). Their licenses follow the NOTICE.
 
---- NOTICE (META-INF/NOTICE of groovy-6.0.1.jar) ---
+--- NOTICE (META-INF/NOTICE of groovy-6.0.2.jar) ---
 
 Apache Groovy
 Copyright 2003-2026 The Apache Software Foundation
@@ -74,7 +74,7 @@ The Apache Software Foundation (http://www.apache.org/).
 This product includes/uses ANTLR4 (https://github.com/antlr/antlr4)
 Copyright (c) 2012-2017 The ANTLR Project. All rights reserved.
 
---- ANTLR 4 license (META-INF/licenses/antlr4-license.txt of groovy-6.0.1.jar) ---
+--- ANTLR 4 license (META-INF/licenses/antlr4-license.txt of groovy-6.0.2.jar) ---
 
 ANTLR 4 License
 
@@ -105,7 +105,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
---- ASM license (META-INF/licenses/asm-license.txt of groovy-6.0.1.jar) ---
+--- ASM license (META-INF/licenses/asm-license.txt of groovy-6.0.2.jar) ---
 
 ASM License
 
@@ -155,14 +155,14 @@ macOS and Linux, under the same license.
 
 
 ===============================================================================
-3. RSyntaxTextArea 4.0.2
+3. RSyntaxTextArea 4.1.0
 ===============================================================================
 
 Copyright (c) 2021, Robert Futrell
 License:  BSD 3-Clause (BSD-3-Clause)
 URL:      https://github.com/bobbylight/RSyntaxTextArea
 
---- LICENSE (META-INF/LICENSE of rsyntaxtextarea-4.0.2.jar) ---
+--- LICENSE (META-INF/LICENSE of rsyntaxtextarea-4.1.0.jar) ---
 
 Copyright (c) 2021, Robert Futrell
 All rights reserved.

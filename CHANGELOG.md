@@ -7,6 +7,10 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ## [Unreleased]
 
+### Changed
+
+- Updated bundled libraries (Groovy 6.0.2, RSyntaxTextArea 4.1.0): the format editor is faster with very long lines.
+
 ## [2.9.3] - 2026-12-14
 
 ### Security
