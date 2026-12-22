@@ -236,6 +236,10 @@ instead of leaving it silent. Review the change against this list before closing
   Swing thread and can be cancelled or times out.
 - **Dependencies and runtime**: before a release check the known vulnerabilities (CVEs) of the libraries in `pom.xml`
   and of the JDK, update to fixed versions, and build the exe with a JDK on the latest quarterly security update.
+  Dependabot (`.github/dependabot.yml`) opens a grouped pull request a month for Maven and another for the GitHub
+  Actions, plus security ones when an alert appears. No workflow tests them, so they are not merged directly: apply the
+  update on `main`, run the tests, review the format blacklist and the notices
+  ([THIRD_PARTY.md](THIRD_PARTY.md#maintenance)), push and close the pull request.
 - **Tests**: every security fix or protection gets a test that reproduces the attack (see `WebRequestXmlTest`,
   `FormatSecurityTest`, `BatchCollisionTest`, `ToolLookupTest`, `ToolsTest`).
 
