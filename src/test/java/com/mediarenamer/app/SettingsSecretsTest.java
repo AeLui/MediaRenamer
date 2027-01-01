@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Base64;
 
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,11 @@ class SettingsSecretsTest {
         assertEquals(saved, Files.readString(file, StandardCharsets.ISO_8859_1));
     }
 
+    /** The saved lines without the comments, one of which is the date. */
+    private static List<String> values(Path file) throws IOException {
+        return Files.readAllLines(file).stream().filter(l -> !l.startsWith("#")).toList();
+    }
+
     @Test
     void putEncryptsAndBlankRemoves(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("settings.properties");
@@ -65,9 +71,9 @@ class SettingsSecretsTest {
         s.put(Settings.JELLYFIN_KEY, " " + KEY + " ");
         assertEquals(KEY, s.get(Settings.JELLYFIN_KEY));
         assertFalse(Files.readString(file).contains(KEY));
-        String before = Files.readString(file);
+        List<String> before = values(file);
         s.put(Settings.JELLYFIN_KEY, KEY);
-        assertEquals(before, Files.readString(file), "saving the same value does not encrypt again");
+        assertEquals(before, values(file), "saving the same value does not encrypt again");
         s.put(Settings.JELLYFIN_KEY, "");
         assertNull(new Settings(file).get(Settings.JELLYFIN_KEY));
     }

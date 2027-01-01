@@ -90,7 +90,13 @@ class BatchCollisionTest {
     void replacingAnExistingFileOutsideTheRunStillWorks(@TempDir Path dir) throws IOException {
         File a = file(dir, "a.mkv", "NEW");
         File existing = file(dir, "Target.mkv", "OLD");
-        RenameEngine.Result r = RenameEngine.execute(List.of(entry(a, existing)), RenameAction.MOVE, ConflictAction.OVERRIDE, null);
+        RenameEngine.replacedBin = File::delete;
+        RenameEngine.Result r;
+        try {
+            r = RenameEngine.execute(List.of(entry(a, existing)), RenameAction.MOVE, ConflictAction.OVERRIDE, null);
+        } finally {
+            RenameEngine.replacedBin = RecycleBin::move;
+        }
         assertEquals(1, r.renamed().size());
         assertEquals("NEW", Files.readString(existing.toPath()));
     }

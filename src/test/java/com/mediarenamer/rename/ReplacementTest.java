@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.AccessDeniedException;
@@ -35,11 +36,16 @@ class ReplacementTest {
     void files() throws IOException {
         source = Files.writeString(dir.resolve("old.mkv"), "new video");
         existing = Files.writeString(dir.resolve("Movie.mkv"), "existing");
+        RenameEngine.replacedBin = f -> {
+            Files.delete(f.toPath());
+            return true;
+        };
     }
 
     @AfterEach
     void restoreLinks() {
         RenameAction.linker = Files::createSymbolicLink;
+        RenameEngine.replacedBin = RecycleBin::move;
     }
 
     private RenameEngine.Result replace(RenameAction action) {
@@ -193,10 +199,73 @@ class ReplacementTest {
     void existingFileThatCannotBeDiscardedIsKept() throws IOException {
         Replacement replaced = Replacement.setAside(existing.toFile());
 
-        replaced.discard(f -> {
+        assertEquals(null, replaced.discard(f -> {
             throw new AccessDeniedException(f.toString());
-        });
+        }), "it has a recycle bin: nothing to ask");
 
         assertTrue(Files.exists(dir.resolve("Movie.old.mkv")));
+    }
+
+    @Test
+    void withoutRecycleBinTheReplacedFileIsKeptUntilTheUserSaysSo() throws IOException {
+        RenameEngine.replacedBin = f -> false;
+
+        RenameEngine.Result result = replace(RenameAction.MOVE);
+
+        File kept = dir.toRealPath(LinkOption.NOFOLLOW_LINKS).resolve("Movie.old.mkv").toFile();
+        assertEquals(Set.of(source.toFile()), result.renamed().keySet());
+        assertEquals(List.of(kept), result.withoutTrash().stream().map(RenameEngine.KeptFile::file).toList());
+        assertEquals("new video", Files.readString(existing));
+        assertEquals("existing", Files.readString(kept.toPath()));
+
+        RenameEngine.deleteReplaced(result.withoutTrash());
+        assertEquals(List.of("Movie.mkv"), names());
+    }
+
+    /** The place of a kept file is taken: a later file of the run that goes there would be deleted by the user's yes. */
+    @Test
+    void aYesNeverDeletesAFileOfTheSameRun() throws IOException {
+        RenameEngine.replacedBin = f -> false;
+        Path other = Files.writeString(dir.resolve("other.mkv"), "another new video");
+
+        RenameEngine.Result result = RenameEngine.execute(
+                List.of(new RenameEngine.Entry(source.toFile(), null, existing.toFile(), null),
+                        new RenameEngine.Entry(other.toFile(), null, dir.resolve("Movie.old.mkv").toFile(), null)),
+                RenameAction.MOVE, ConflictAction.OVERRIDE, null);
+        assertEquals(Set.of(other.toFile()), result.failed().keySet());
+
+        RenameEngine.deleteReplaced(result.withoutTrash());
+        assertEquals("new video", Files.readString(existing));
+        assertEquals("another new video", Files.readString(other));
+        assertEquals(List.of("Movie.mkv", "other.mkv"), names());
+    }
+
+    @Test
+    void aKeptFileThatChangedIsNotDeleted() throws IOException {
+        RenameEngine.replacedBin = f -> false;
+        RenameEngine.Result result = replace(RenameAction.MOVE);
+        Path kept = dir.resolve("Movie.old.mkv");
+        Files.writeString(kept, "something else, written while the question was open");
+
+        assertEquals(1, RenameEngine.deleteReplaced(result.withoutTrash()).size());
+
+        assertTrue(Files.exists(kept));
+    }
+
+    @Test
+    void replacedFileOfANetworkFolderIsKept() throws IOException {
+        assumeTrue(System.getProperty("os.name").startsWith("Windows"), "Windows only");
+        String path = dir.toAbsolutePath().toString();
+        assumeTrue(path.charAt(1) == ':', "the temp folder has no drive letter");
+        File share = new File("\\\\localhost\\" + path.charAt(0) + "$" + path.substring(2));
+        assumeTrue(share.isDirectory(), "the administrative share is not reachable");
+        RenameEngine.replacedBin = RecycleBin::move;
+
+        RenameEngine.Result result = RenameEngine.execute(List.of(new RenameEngine.Entry(new File(share, "old.mkv"), null,
+                new File(share, "Movie.mkv"), null)), RenameAction.MOVE, ConflictAction.OVERRIDE, null);
+
+        assertEquals(1, result.withoutTrash().size());
+        assertEquals(List.of("Movie.mkv", "Movie.old.mkv"), names());
+        assertEquals("existing", Files.readString(dir.resolve("Movie.old.mkv")));
     }
 }

@@ -432,7 +432,7 @@ class RevertTest {
         assumeTrue(Boolean.getBoolean("mediarenamer.test.recycleBin"), "enabled with -Dmediarenamer.test.recycleBin=true");
         assumeWindows();
         Path file = write("mediarenamer-recycle-test.txt");
-        assumeTrue(RecycleBin.isFixedDrive(file), "the temp folder is not on a fixed drive");
+        assumeTrue(RecycleBin.fits(file), "no recycle bin for the temp folder");
 
         assertTrue(RecycleBin.move(file.toFile()));
 
@@ -440,11 +440,11 @@ class RevertTest {
     }
 
     @Test
-    void recycleBinReportsAShellFailureInTheUserLanguage() {
+    void recycleBinReportsAShellFailureInTheUserLanguage() throws IOException {
         assumeWindows();
         // nothing is there, so the shell fails and the recycle bin is not touched
         File missing = dir.resolve("missing.mkv").toFile();
-        assumeTrue(RecycleBin.isFixedDrive(missing.toPath()), "the temp folder is not on a fixed drive");
+        assumeTrue(RecycleBin.fits(missing.toPath()), "no recycle bin for the temp folder");
 
         IOException e = assertThrows(IOException.class, () -> RecycleBin.move(missing));
 

@@ -8,6 +8,7 @@ import com.sun.jna.Native;
 import com.sun.jna.Pointer;
 import com.sun.jna.Structure;
 import com.sun.jna.WString;
+import com.sun.jna.ptr.IntByReference;
 
 import java.awt.Desktop;
 import java.io.File;
@@ -34,6 +35,12 @@ final class RecycleBin {
     private static final short FOF_WANTNUKEWARNING = 0x4000;
     private static final int ERROR_CANCELLED = 1223;
     private static final int DE_OPCANCELLED = 0x75;
+    static final Pointer HKEY_CURRENT_USER = Pointer.createConstant((long) 0x80000001);
+    static final Pointer HKEY_LOCAL_MACHINE = Pointer.createConstant((long) 0x80000002);
+    private static final int RRF_RT_REG_DWORD = 0x10;
+    private static final String CURRENT_VERSION = "Software\\Microsoft\\Windows\\CurrentVersion";
+    static final String EXPLORER = CURRENT_VERSION + "\\Explorer";
+    private static final String POLICIES = CURRENT_VERSION + "\\Policies";
 
     private RecycleBin() {
     }
@@ -49,7 +56,7 @@ final class RecycleBin {
         }
         Path path = f.toPath().toAbsolutePath().normalize();
         try {
-            return isFixedDrive(path) && shellDelete(path);
+            return fits(path) && shellDelete(path);
         } catch (LinkageError e) {
             // JNA or the library cannot be loaded
             return false;
@@ -61,6 +68,65 @@ final class RecycleBin {
         Path root = path.toAbsolutePath().getRoot();
         return root != null && !root.toString().startsWith("\\\\")
                 && Win32.KERNEL32.GetDriveTypeW(new WString(root.toString())) == DRIVE_FIXED;
+    }
+
+    /**
+     * False if there is no bin for the file, it is turned off or it is smaller than the file: Windows would destroy it. Also
+     * if that is not known, as the question of Windows could appear where nobody can answer it (scheduled tasks).
+     */
+    static boolean fits(Path path) throws IOException {
+        // the folder may be a link to another drive
+        Path folder = path.getParent() == null ? path : path.getParent().toRealPath();
+        if (!isFixedDrive(folder)) {
+            return false;
+        }
+        Integer off = null;
+        Integer megabytes = null;
+        String volume = volumeId(folder);
+        if (volume != null) {
+            String key = EXPLORER + "\\BitBucket\\Volume\\" + volume;
+            off = registryNumber(HKEY_CURRENT_USER, key, "NukeOnDelete");
+            megabytes = registryNumber(HKEY_CURRENT_USER, key, "MaxCapacity");
+        }
+        String policies = POLICIES + "\\Explorer";
+        Integer percent = registryNumber(HKEY_CURRENT_USER, policies, "RecycleBinSize");
+        if (percent != null && path.toFile().length() > folder.toFile().getTotalSpace() / 100 * percent) {
+            return false;
+        }
+        return fits(path.toFile().length(), off, megabytes, registryNumber(HKEY_CURRENT_USER, policies, "NoRecycleFiles"),
+                registryNumber(HKEY_LOCAL_MACHINE, policies, "NoRecycleFiles"));
+    }
+
+    /** The settings are null if Windows has not saved them. */
+    static boolean fits(long size, Integer off, Integer megabytes, Integer userPolicy, Integer machinePolicy) {
+        for (Integer disabled : new Integer[] { off, userPolicy, machinePolicy }) {
+            if (disabled != null && disabled != 0) {
+                return false;
+            }
+        }
+        return megabytes != null && size <= Integer.toUnsignedLong(megabytes) * 1024 * 1024;
+    }
+
+    /** "{guid}" of the volume of a path, or null. */
+    static String volumeId(Path path) {
+        char[] mount = new char[1024];
+        char[] name = new char[64];
+        if (!Win32.KERNEL32.GetVolumePathNameW(new WString(path.toString()), mount, mount.length)
+                || !Win32.KERNEL32.GetVolumeNameForVolumeMountPointW(new WString(Native.toString(mount)), name, name.length)) {
+            return null;
+        }
+        String volume = Native.toString(name);
+        int start = volume.indexOf('{');
+        int end = volume.indexOf('}');
+        return start >= 0 && end > start ? volume.substring(start, end + 1) : null;
+    }
+
+    /** A DWORD of the registry, or null if it is not there. */
+    static Integer registryNumber(Pointer root, String key, String value) {
+        IntByReference data = new IntByReference();
+        IntByReference size = new IntByReference(Integer.BYTES);
+        int result = Win32.ADVAPI32.RegGetValueW(root, new WString(key), new WString(value), RRF_RT_REG_DWORD, null, data, size);
+        return result == 0 ? data.getValue() : null;
     }
 
     private static boolean shellDelete(Path path) throws IOException {
@@ -111,11 +177,21 @@ final class RecycleBin {
 
     interface Kernel32 extends Library {
         int GetDriveTypeW(WString root);
+
+        boolean GetVolumePathNameW(WString file, char[] mountPoint, int length);
+
+        boolean GetVolumeNameForVolumeMountPointW(WString mountPoint, char[] volume, int length);
+    }
+
+    interface Advapi32 extends Library {
+        int RegGetValueW(Pointer root, WString key, WString value, int flags, IntByReference type, IntByReference data,
+                IntByReference size);
     }
 
     /** Loaded on first use, only on Windows. */
     private static final class Win32 {
         static final Shell32 SHELL32 = Native.load("Shell32", Shell32.class);
         static final Kernel32 KERNEL32 = Native.load("Kernel32", Kernel32.class);
+        static final Advapi32 ADVAPI32 = Native.load("Advapi32", Advapi32.class);
     }
 }

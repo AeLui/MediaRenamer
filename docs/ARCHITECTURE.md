@@ -126,7 +126,9 @@ com.mediarenamer
 - `Replacement`: the existing file of a *Replace*, set aside as `Name.old.ext` until the new one is in place.
 - `RecycleBin`: moves a file to the recycle bin without ever destroying it silently. On Windows it calls
   `SHFileOperationW` through JNA (`Desktop.moveToTrash` can delete for good and report success) and assumes there is no
-  bin outside fixed drives.
+  bin outside fixed drives, or where the registry says it is turned off or smaller than the file, or
+  says nothing (the question of Windows would block a scheduled task).
+- `ReplacedFiles` (`ui`): the question about replaced files without recycle bin; the CLI keeps them.
 - `Preset` (a profile) and `Presets` (`presets.json` store +
   own fields `outputFolder`, `jellyfinScan` and `plexScan`, which take precedence over `jellyfin.scan` / `plex.scan` via
   `JellyfinClient.scanAfterRename(presetOverride)` / `PlexClient.scanAfterRename(presetOverride)`).

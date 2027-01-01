@@ -184,7 +184,9 @@ or cancel everything, with the option *Do the same for the remaining conflicts*.
 
 Two files of the list that end up with the same target never replace each other, whatever the option: the second one
 is reported as an error and stays untouched (the name pre-check already warns about it). *Replace* sends the existing
-file to the recycle bin; where there is none (network drives), it is deleted permanently and the status bar says so.
+file to the recycle bin; where that is not possible (network and removable drives, the bin turned off, smaller than the
+file or with unknown settings) one question at the end covers all of them before they are deleted permanently.
+The default answer is **No**, which keeps them next to the new ones as `Name.old.mkv`.
 
 ![Conflict](img/screenshot-conflict.png)
 
@@ -213,8 +215,8 @@ What **Revert** does depends on the action used to rename:
 - A copy is **kept** if its original no longer exists or is no longer the same file, or if the copy has changed since
   it was made (size or modification time).
 - A link is only removed if it is still the link that was created, and a file is never moved over another one.
-- Where there is no recycle bin (network and removable drives), one question covers all the affected copies before
-  they are deleted permanently. The default answer is **No**, which keeps them.
+- Where the recycle bin cannot be used (network and removable drives, turned off or smaller than the file), one question
+  covers all the affected copies before they are deleted permanently. The default answer is **No**, which keeps them.
 - With very long paths (over 260 characters) Windows may not be able to use the recycle bin; then the copy is kept and
   the reason shown.
 - Entries saved by versions up to 2.9 do not record the action: the file is moved back if nothing is at the original

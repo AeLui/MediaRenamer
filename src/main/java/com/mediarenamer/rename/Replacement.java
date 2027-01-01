@@ -29,12 +29,6 @@ final class Replacement {
         this.aside = aside;
     }
 
-    /** What gets rid of the replaced file ({@link RenameEngine#trash}). */
-    @FunctionalInterface
-    interface Discarder {
-        void discard(File f) throws IOException;
-    }
-
     static Replacement setAside(File existing) throws IOException {
         // the name as it is on the disk, which may differ in case from the new one
         Path original = existing.toPath().toRealPath(LinkOption.NOFOLLOW_LINKS);
@@ -68,12 +62,16 @@ final class Replacement {
         throw new IOException(tr("log.targetExists", original));
     }
 
-    /** The new file is in place. If the old one cannot be discarded, it stays with its other name. */
-    void discard(Discarder discarder) {
+    /**
+     * The new file is in place. If the old one cannot be discarded, it stays with its other name.
+     * @return the old file if there is no recycle bin for it, or null
+     */
+    File discard(RenameEngine.Bin bin) {
         try {
-            discarder.discard(aside.toFile());
+            return bin.move(aside.toFile()) ? null : aside.toFile();
         } catch (IOException | RuntimeException e) {
             Logging.warn(tr("log.replacedKept", aside) + " (" + e.getMessage() + ")");
+            return null;
         }
     }
 

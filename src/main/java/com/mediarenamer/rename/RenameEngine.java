@@ -12,7 +12,6 @@ import com.mediarenamer.web.AudioTrack;
 import com.mediarenamer.web.Episode;
 import com.mediarenamer.web.Movie;
 
-import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.FileSystemException;
@@ -209,8 +208,19 @@ public final class RenameEngine {
         return source.getName().substring(source.getName().lastIndexOf('.') + 1);
     }
 
-    /** Result of a run. cancelled = the user stopped the process (or chose "Cancel all"). */
-    public record Result(Map<File, File> renamed, Map<File, String> failed, List<File> skipped, boolean cancelled) {
+    /**
+     * Result of a run. cancelled = the user stopped the process (or chose "Cancel all"). withoutTrash = replaced files
+     * that have no recycle bin: they stay next to the new ones as "Name.old.ext" ({@link #deleteReplaced} after asking).
+     */
+    public record Result(Map<File, File> renamed, Map<File, String> failed, List<File> skipped, List<KeptFile> withoutTrash,
+            boolean cancelled) {
+    }
+
+    /** A replaced file left next to the new one, as it was then. */
+    public record KeptFile(File file, long size, long modified) {
+        KeptFile(File file) {
+            this(file, file.length(), file.lastModified());
+        }
     }
 
     /** Progress: file about to be processed (index 1..total). */
@@ -242,6 +252,7 @@ public final class RenameEngine {
         List<History.Element> history = new ArrayList<>();
         Map<File, String> failed = new LinkedHashMap<>();
         List<File> skipped = new ArrayList<>();
+        List<KeptFile> withoutTrash = new ArrayList<>();
         boolean test = action == RenameAction.TEST;
         // targets this run has already produced: a later entry never replaces (or is indexed onto) one of them
         Set<String> produced = new java.util.HashSet<>();
@@ -252,7 +263,7 @@ public final class RenameEngine {
         for (Entry e : entries) {
             if (cancelled != null && cancelled.getAsBoolean()) {
                 Logging.info(tr("log.cancelledAfter", renamed.size()));
-                return finish(history, renamed, failed, skipped, true);
+                return finish(history, renamed, failed, skipped, withoutTrash, true);
             }
             i++;
             if (progress != null) {
@@ -293,7 +304,7 @@ public final class RenameEngine {
                     switch (d) {
                         case CANCEL -> {
                             Logging.info(tag + tr("log.cancelled"));
-                            return finish(history, renamed, failed, skipped, true);
+                            return finish(history, renamed, failed, skipped, withoutTrash, true);
                         }
                         case KEEP_EXISTING -> {
                             Logging.info(tag + tr("log.keepExisting", to));
@@ -326,7 +337,7 @@ public final class RenameEngine {
                 }
                 produced.add(targetKey(result));
                 if (replaced != null) {
-                    replaced.discard(RenameEngine::trash);
+                    discard(replaced, withoutTrash, produced);
                 }
             } catch (IOException | RuntimeException ex) {
                 String error = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
@@ -335,7 +346,7 @@ public final class RenameEngine {
                     history.add(History.element(from, to, action));
                     produced.add(targetKey(to));
                     if (replaced != null) {
-                        replaced.discard(RenameEngine::trash);
+                        discard(replaced, withoutTrash, produced);
                     }
                 } else if (replaced != null) {
                     String problem = replaced.restore();
@@ -348,15 +359,24 @@ public final class RenameEngine {
                 }
             }
         }
-        return finish(history, renamed, failed, skipped, false);
+        return finish(history, renamed, failed, skipped, withoutTrash, false);
+    }
+
+    private static void discard(Replacement replaced, List<KeptFile> withoutTrash, Set<String> produced) {
+        File kept = replaced.discard(replacedBin);
+        if (kept != null) {
+            withoutTrash.add(new KeptFile(kept));
+            // its place is taken: a later file of this run there would be deleted by the user's yes
+            produced.add(targetKey(kept));
+        }
     }
 
     private static Result finish(List<History.Element> history, Map<File, File> renamed, Map<File, String> failed,
-            List<File> skipped, boolean cancelled) {
+            List<File> skipped, List<KeptFile> withoutTrash, boolean cancelled) {
         if (!history.isEmpty()) {
             History.get().add(history);
         }
-        return new Result(renamed, failed, skipped, cancelled);
+        return new Result(renamed, failed, skipped, withoutTrash, cancelled);
     }
 
     /** Applies the conflict policy. "New" wins => REPLACE; tie => the existing one is kept. */
@@ -410,17 +430,25 @@ public final class RenameEngine {
     }
 
     /**
-     * Recycle bin if the system supports it; otherwise (no desktop, network drives...) the file is deleted for good,
-     * which is logged as a warning so it never happens silently.
+     * Deletes for good replaced files without a recycle bin ({@link Result#withoutTrash}), only after the user's yes.
+     * @return the ones that are still there, with the reason
      */
-    static void trash(File f) throws IOException {
-        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH)) {
-            if (Desktop.getDesktop().moveToTrash(f)) {
-                return;
+    public static Map<File, String> deleteReplaced(List<KeptFile> files) {
+        Map<File, String> failed = new LinkedHashMap<>();
+        for (KeptFile kept : files) {
+            File f = kept.file();
+            try {
+                if (f.length() != kept.size() || f.lastModified() != kept.modified()) {
+                    throw new IOException(tr("rename.replaced.changed"));
+                }
+                Files.delete(f.toPath());
+                Logging.warn(tr("log.deletedForGood", f));
+            } catch (IOException | RuntimeException e) {
+                failed.put(f, reason(e));
+                Logging.warn(tr("log.replacedKept", f) + " (" + reason(e) + ")");
             }
         }
-        Files.delete(f.toPath());
-        Logging.warn(tr("log.deletedForGood", f));
+        return failed;
     }
 
     /** {@link RecycleBin#move}, replaceable in tests. */
@@ -428,6 +456,9 @@ public final class RenameEngine {
     interface Bin {
         boolean move(File f) throws IOException;
     }
+
+    /** Where the replaced files go. */
+    static Bin replacedBin = RecycleBin::move;
 
     /**
      * Result of undoing history entries: the ones undone, the ones that failed (with a translated reason) and the

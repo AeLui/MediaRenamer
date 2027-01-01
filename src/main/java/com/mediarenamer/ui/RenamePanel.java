@@ -1377,12 +1377,16 @@ public class RenamePanel extends JPanel {
         boolean plexScan = action != RenameAction.TEST && PlexClient.scanAfterRename(activePreset == null ? null : activePreset.plexScan());
         // server name -> message of a scan that could not be started
         java.util.Map<String, String> scanErrors = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>());
+        StringBuffer notDeleted = new StringBuffer();
         overlay.start(action == RenameAction.TEST ? tr("rename.rename.testing") : actionLabel(action) + "…", true);
         new SwingWorker<RenameEngine.Result, Integer>() {
             @Override
             protected RenameEngine.Result doInBackground() {
                 RenameEngine.Result r = RenameEngine.execute(work, action, conflict, new ConflictDialog.Resolver(frame),
                         (i, n, f) -> overlay.progress(i - 1, n, tr("rename.rename.progress", i, n, f.getName())), overlay::isCancelled);
+                // before the media servers look for files
+                ReplacedFiles.askAndDelete(frame, r.withoutTrash()).forEach((f, reason) ->
+                        notDeleted.append(tr("log.replacedKept", f)).append(" (").append(reason).append(")\n"));
                 // extra step: notify the media servers once all files have been moved (not if cancelled); a failure
                 // of one does not stop the other
                 if (jellyfinScan && !r.cancelled() && !r.renamed().isEmpty()) {
@@ -1437,6 +1441,9 @@ public class RenamePanel extends JPanel {
                     } else if (action == RenameAction.TEST) {
                         JOptionPane.showMessageDialog(frame, tr("rename.rename.testDone", r.renamed().size()), tr("rename.rename.testDone.title"),
                                 JOptionPane.INFORMATION_MESSAGE);
+                    }
+                    if (!notDeleted.isEmpty()) {
+                        JOptionPane.showMessageDialog(frame, notDeleted.toString(), tr("rename.replaced.title"), JOptionPane.WARNING_MESSAGE);
                     }
                     scanErrors.forEach((server, error) -> JOptionPane.showMessageDialog(frame, error, server, JOptionPane.WARNING_MESSAGE));
                 } catch (Exception e) {

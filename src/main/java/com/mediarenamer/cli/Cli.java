@@ -164,6 +164,8 @@ public final class Cli {
         }
         System.out.println(tr("cli.processed", plural("count.files", r.renamed().size())) + (r.failed().isEmpty() ? "" : ", " + plural("count.errors", r.failed().size()))
                 + (r.skipped().isEmpty() ? "" : ", " + plural("count.skipped", r.skipped().size())));
+        // nobody to ask: what cannot go to the recycle bin is never deleted
+        r.withoutTrash().forEach(f -> System.out.println(tr("cli.replacedKept", f.file())));
         return r.failed().isEmpty() ? 0 : 4;
     }
 

@@ -7,6 +7,12 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ## [Unreleased]
 
+### Fixed
+
+- *Replace* never deletes the existing file permanently without asking. Where it cannot go to the recycle bin (network
+  drives, the bin turned off or too small) the window asks once, with **No** as default, and the command line keeps it as
+  `Name.old.mkv`.
+
 ## [2.10.0] - 2027-01-01
 
 ### Added

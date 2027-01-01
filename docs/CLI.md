@@ -92,7 +92,7 @@ java -jar MediaRenamer.jar -mediainfo "video.mkv" --format "{vf} {vc} {ac} {chan
 |---|---|
 | `ask` | **Asks** each time showing quality and size of both: keep, replace, both or cancel (the letters depend on the language; uppercase = for all). Without an interactive console the existing one is kept |
 | `skip` | Does not rename that file (the existing one is kept) |
-| `override` | Replaces the existing one (it goes to the recycle bin; where there is none — network drives, no desktop — it is deleted permanently and a warning is logged) |
+| `override` | Replaces the existing one (it goes to the recycle bin; where that is not possible it is kept, see below) |
 | `best` / `auto` | Keeps the **higher quality** one: resolution > HDR > video bitrate > audio channels > size |
 | `worst` | Keeps the **lower quality** one |
 | `largest` | Keeps the **larger** one |
@@ -107,6 +107,10 @@ A replaced file is first renamed to `Name.old.mkv` in its folder, and only goes 
 the new one is in place. If the new one fails (file in use, full disk...), the existing one gets its name back; if that
 is not possible (it is in use too), or the replaced file cannot be discarded, it stays as `Name.old.mkv` and the message
 says where it is. Both files need room on the disk for a moment. A folder is never replaced by a file.
+
+The command line never deletes a replaced file permanently. Where it cannot go to the recycle bin (network and removable
+drives, the bin turned off, smaller than the file or with unknown settings) it stays as `Name.old.mkv`, and the output says so:
+delete it yourself when you no longer need it. The window asks instead.
 
 In the interface the options appear in this order and **"Ask each time" is the default** (the last choice is remembered).
 In the CLI the default is still `skip`, so that scripts are not blocked waiting for an answer.
