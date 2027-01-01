@@ -529,6 +529,18 @@ class RevertTest {
         assertFalse(present(third));
     }
 
+    /** Two quick runs can have the same date, as it only moves with the clock of the system. */
+    @Test
+    void runsWithTheSameDateAreUndoneOneByOne() throws IOException {
+        String run = "<sequence date=\"2027-01-01T10:00:00+01:00\"><rename dir=\"d\" from=\"%s\" to=\"%s\"/></sequence>";
+        Path file = Files.writeString(dir.resolve("history.xml"),
+                "<history>" + run.formatted("E02", "E03") + run.formatted("E03", "E04") + "</history>");
+        History history = new History(file);
+        history.load();
+
+        assertEquals(List.of("E03", "E02"), History.undoOrder(history.entries()).stream().map(History.Element::from).toList());
+    }
+
     @Test
     void copyChangedLaterInTheRunIsKept() throws IOException {
         File a = write("a.mkv").toFile();

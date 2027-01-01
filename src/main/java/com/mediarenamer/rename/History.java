@@ -61,8 +61,11 @@ public final class History {
     public record Sequence(OffsetDateTime date, List<Element> elements) {
     }
 
-    /** One renamed file with the date of its sequence: a row of the history window and of the CSV export. */
-    public record Entry(OffsetDateTime date, Element element) {
+    /**
+     * One renamed file with the date of its sequence and the position of the sequence in the history ({@code run}): a row
+     * of the history window and of the CSV export.
+     */
+    public record Entry(OffsetDateTime date, Element element, int run) {
     }
 
     /** Every renamed file, most recent first (within a sequence, in the order they were renamed). */
@@ -71,7 +74,7 @@ public final class History {
         for (int i = sequences.size() - 1; i >= 0; i--) {
             Sequence s = sequences.get(i);
             for (Element e : s.elements()) {
-                list.add(new Entry(s.date(), e));
+                list.add(new Entry(s.date(), e, i));
             }
         }
         return list;
@@ -83,12 +86,12 @@ public final class History {
      */
     public static List<Element> undoOrder(List<Entry> chosen) {
         List<Element> order = new ArrayList<>();
-        int run = 0;
+        int start = 0;
         for (int i = 0; i < chosen.size(); i++) {
-            if (i > 0 && !chosen.get(i).date().equals(chosen.get(i - 1).date())) {
-                run = order.size();
+            if (i > 0 && chosen.get(i).run() != chosen.get(i - 1).run()) {
+                start = order.size();
             }
-            order.add(run, chosen.get(i).element());
+            order.add(start, chosen.get(i).element());
         }
         return order;
     }

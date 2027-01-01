@@ -44,8 +44,8 @@ class HistoryTest {
     void csvQuotesOnlyWhenNeeded() throws IOException {
         OffsetDateTime date = OffsetDateTime.of(2026, 10, 24, 9, 5, 7, 0, ZoneOffset.UTC);
         List<History.Entry> entries = List.of(
-                new History.Entry(date, new History.Element("C:/in", "Movie, The.mkv", "Z:/Movies/The \"Movie\" (2001).mkv")),
-                new History.Entry(date, new History.Element("C:/in", "plain.mkv", "plain (2002).mkv")));
+                new History.Entry(date, new History.Element("C:/in", "Movie, The.mkv", "Z:/Movies/The \"Movie\" (2001).mkv"), 0),
+                new History.Entry(date, new History.Element("C:/in", "plain.mkv", "plain (2002).mkv"), 0));
         StringWriter w = new StringWriter();
         History.writeCsv(entries, new String[] { "Date", "Source", "Target" }, w);
         String[] lines = w.toString().replace(File.separatorChar, '/').split("\r\n");
