@@ -49,8 +49,8 @@ changed later in **Preferences**, which shows the same ⓘ icons. To see the wiz
 4. Choose the **Action** and **If it exists** options and press **Apply** (✓).
    Actions: *Move / rename*, *Copy*, *Keep link* (move and leave a symbolic link), *Symbolic link* and *Test*
    (nothing is touched). In Windows, *Keep link* and *Symbolic link* need permission to create links (Developer Mode or
-   running as administrator). Without it *Keep link* still moves the file and shows an error; that move does not enter
-   the **History**, so **Revert** cannot undo it.
+   running as administrator). Without it they show an error and the file stays where it was. In Windows a
+   *Keep link* that only changes the case of the name leaves no link: the old name still works.
 
 While data is being fetched or files renamed, a layer dims the window and blocks the application. It shows the
 progress (file *n* of *N* and its name) and a **Cancel** button (or the Esc key).
@@ -173,6 +173,9 @@ Options: **Clean up and rename** (uses the suggestions), **Rename without change
 
 ## If the target already exists
 
+Whatever the option, a file whose target is that same file under another path (a mapped drive and its network path, a
+link or a hard link to it) is skipped: it is never replaced by itself.
+
 Default option: **Ask each time**. It shows both files with their quality (resolution, codec, HDR,
 bitrate, audio, duration) and size, and lets you keep the existing one, replace it, keep both
 or cancel everything, with the option *Do the same for the remaining conflicts*. The other options are described in
@@ -209,8 +212,6 @@ What **Revert** does depends on the action used to rename:
 - A copy is **kept** if its original no longer exists or is no longer the same file, or if the copy has changed since
   it was made (size or modification time).
 - A link is only removed if it is still the link that was created, and a file is never moved over another one.
-- A *Keep link* that failed for lack of permission to create links (see [Basic flow](#basic-flow)) moved the file but is not
-  in the History, so it cannot be undone here.
 - Where there is no recycle bin (network and removable drives), one question covers all the affected copies before
   they are deleted permanently. The default answer is **No**, which keeps them.
 - With very long paths (over 260 characters) Windows may not be able to use the recycle bin; then the copy is kept and

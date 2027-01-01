@@ -15,8 +15,11 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 ### Fixed
 
 - **Revert** in the history now also undoes *Copy*, *Keep link* and *Symbolic link*, and says which files could not be
-  undone and why. A *Keep link* that fails for lack of permission to create links still moves the file, but is not in the
-  history and cannot be undone.
+  undone and why.
+- *Keep link* no longer moves the file when Windows does not allow creating links, and neither *Keep link* nor *Symbolic
+  link* removes the file it was going to replace in that case.
+- Renaming a file onto itself through another path (a mapped drive and its network path, for example) no longer deletes it
+  when the existing file is replaced, and a source that has disappeared no longer removes the existing file.
 
 ## [2.9.4] - 2026-12-25
 

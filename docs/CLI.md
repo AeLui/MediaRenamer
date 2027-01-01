@@ -100,6 +100,9 @@ java -jar MediaRenamer.jar -mediainfo "video.mkv" --format "{vf} {vc} {ac} {chan
 | `index` | Keeps both: the new one is named `Name (1).mkv` |
 | `fail` | Stops everything |
 
+Whatever the option, a file whose target is that same file under another path (a mapped drive and its network path, a
+link or a hard link to it) is skipped: it is never replaced by itself.
+
 In the interface the options appear in this order and **"Ask each time" is the default** (the last choice is remembered).
 In the CLI the default is still `skip`, so that scripts are not blocked waiting for an answer.
 

@@ -149,6 +149,7 @@ take them from the app run with `-Dmediarenamer.data=<temp folder>`, never with 
 | `ToolLookupTest` | No tool lookup relative to the working directory (planted DLL ignored), malformed `PATH` entries, process timeout |
 | `SaveSafetyTest` | Atomic writes, history round trip with special characters, unique profile ids |
 | `RevertTest` | Undo by action: copies only deleted if the original is intact and the copy unchanged, never without asking where there is no recycle bin, links only removed if they are the ones created, nothing moved over another file, shell failures translated. Symbolic link cases are skipped without the privilege to create them |
+| `LinkActionsTest` | *Keep link* and *Symbolic link* with simulated links: nothing is moved or replaced when links are denied, the file goes back if the link fails, or is recorded in the history if it cannot; a file is never replaced by itself under another path |
 | `HistoryDialogTest` | History window: permanent deletion needs an explicit Yes (No is the default), the application counts as busy during a revert, an unexpected error is logged and the history reloaded |
 | `HistoryRevertMessageTest` | Result shown after *Revert*: count, and file and reason of each failure |
 | `JellyfinInsecureUrlTest` | Plain http warning only for servers that do not look local |

@@ -252,7 +252,7 @@ public final class RenameEngine {
         for (Entry e : entries) {
             if (cancelled != null && cancelled.getAsBoolean()) {
                 Logging.info(tr("log.cancelledAfter", renamed.size()));
-                return finish(action, history, renamed, failed, skipped, true);
+                return finish(history, renamed, failed, skipped, true);
             }
             i++;
             if (progress != null) {
@@ -281,12 +281,18 @@ public final class RenameEngine {
             try {
                 boolean sameFileOtherCase = CASE_INSENSITIVE_FS && from.getAbsolutePath().equalsIgnoreCase(to.getAbsolutePath());
                 if (to.exists() && !sameFileOtherCase) {
+                    // the same file under another path (a mapped drive, a link): replacing it would remove the only copy
+                    if (Files.isSameFile(from.toPath(), to.toPath())) {
+                        Logging.info(tr("log.keepExisting", to));
+                        skipped.add(from);
+                        continue;
+                    }
                     Decision d = decide(from, to, e.match(), conflict, resolver, test);
                     String tag = "[" + (test ? "TEST " : "") + conflict.name() + "] ";
                     switch (d) {
                         case CANCEL -> {
                             Logging.info(tag + tr("log.cancelled"));
-                            return finish(action, history, renamed, failed, skipped, true);
+                            return finish(history, renamed, failed, skipped, true);
                         }
                         case KEEP_EXISTING -> {
                             Logging.info(tag + tr("log.keepExisting", to));
@@ -301,6 +307,7 @@ public final class RenameEngine {
                             if (test) {
                                 Logging.info(tag + tr("log.wouldReplace", to));
                             } else {
+                                action.checkLinkAllowed(from, to);
                                 trash(to);
                             }
                         }
@@ -314,6 +321,11 @@ public final class RenameEngine {
                 }
                 produced.add(targetKey(result));
             } catch (IOException | RuntimeException ex) {
+                if (ex instanceof RenameAction.MovedWithoutLinkException) {
+                    // it failed, but the file is at its target: the history has to be able to bring it back
+                    history.add(History.element(from, to, action));
+                    produced.add(targetKey(to));
+                }
                 Logging.warn("[" + action + "] " + tr("log.errorIn", from, ex.getMessage()));
                 failed.put(from, ex.getMessage());
                 if (conflict == ConflictAction.FAIL) {
@@ -321,10 +333,10 @@ public final class RenameEngine {
                 }
             }
         }
-        return finish(action, history, renamed, failed, skipped, false);
+        return finish(history, renamed, failed, skipped, false);
     }
 
-    private static Result finish(RenameAction action, List<History.Element> history, Map<File, File> renamed, Map<File, String> failed,
+    private static Result finish(List<History.Element> history, Map<File, File> renamed, Map<File, String> failed,
             List<File> skipped, boolean cancelled) {
         if (!history.isEmpty()) {
             History.get().add(history);
