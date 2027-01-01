@@ -123,6 +123,7 @@ com.mediarenamer
 - `RenameAction`, `ConflictAction`, `History` (`history.xml`, which records the action of each file).
 - `RenameEngine.revert` undoes each entry according to its action and returns a `RevertResult` (undone, failed with the
   reason, copies without recycle bin); `deleteCopies` deletes those for good, checking each one again.
+- `Replacement`: the existing file of a *Replace*, set aside as `Name.old.ext` until the new one is in place.
 - `RecycleBin`: moves a file to the recycle bin without ever destroying it silently. On Windows it calls
   `SHFileOperationW` through JNA (`Desktop.moveToTrash` can delete for good and report success) and assumes there is no
   bin outside fixed drives.

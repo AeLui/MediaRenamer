@@ -103,6 +103,11 @@ java -jar MediaRenamer.jar -mediainfo "video.mkv" --format "{vf} {vc} {ac} {chan
 Whatever the option, a file whose target is that same file under another path (a mapped drive and its network path, a
 link or a hard link to it) is skipped: it is never replaced by itself.
 
+A replaced file is first renamed to `Name.old.mkv` in its folder, and only goes to the recycle bin (with that name) when
+the new one is in place. If the new one fails (file in use, full disk...), the existing one gets its name back; if that
+is not possible (it is in use too), or the replaced file cannot be discarded, it stays as `Name.old.mkv` and the message
+says where it is. Both files need room on the disk for a moment. A folder is never replaced by a file.
+
 In the interface the options appear in this order and **"Ask each time" is the default** (the last choice is remembered).
 In the CLI the default is still `skip`, so that scripts are not blocked waiting for an answer.
 

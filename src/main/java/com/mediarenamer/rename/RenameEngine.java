@@ -278,6 +278,7 @@ public final class RenameEngine {
                 }
                 continue;
             }
+            Replacement replaced = null;
             try {
                 boolean sameFileOtherCase = CASE_INSENSITIVE_FS && from.getAbsolutePath().equalsIgnoreCase(to.getAbsolutePath());
                 if (to.exists() && !sameFileOtherCase) {
@@ -301,6 +302,10 @@ public final class RenameEngine {
                         }
                         case KEEP_BOTH -> to = indexed(to, f -> produced.contains(targetKey(f)));
                         case REPLACE -> {
+                            // a folder is never replaced by a file: it may hold files of this run, even the source
+                            if (Files.isDirectory(to.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                                throw new IOException(tr("log.targetExists", to));
+                            }
                             if (pending.contains(targetKey(to))) {
                                 throw new IOException(tr("log.targetPending", to));
                             }
@@ -308,7 +313,7 @@ public final class RenameEngine {
                                 Logging.info(tag + tr("log.wouldReplace", to));
                             } else {
                                 action.checkLinkAllowed(from, to);
-                                trash(to);
+                                replaced = Replacement.setAside(to);
                             }
                         }
                     }
@@ -320,14 +325,24 @@ public final class RenameEngine {
                     history.add(History.element(from, result, action));
                 }
                 produced.add(targetKey(result));
+                if (replaced != null) {
+                    replaced.discard(RenameEngine::trash);
+                }
             } catch (IOException | RuntimeException ex) {
+                String error = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
                 if (ex instanceof RenameAction.MovedWithoutLinkException) {
                     // it failed, but the file is at its target: the history has to be able to bring it back
                     history.add(History.element(from, to, action));
                     produced.add(targetKey(to));
+                    if (replaced != null) {
+                        replaced.discard(RenameEngine::trash);
+                    }
+                } else if (replaced != null) {
+                    String problem = replaced.restore();
+                    error = problem == null ? error : error + ". " + problem;
                 }
-                Logging.warn("[" + action + "] " + tr("log.errorIn", from, ex.getMessage()));
-                failed.put(from, ex.getMessage());
+                Logging.warn("[" + action + "] " + tr("log.errorIn", from, error));
+                failed.put(from, error);
                 if (conflict == ConflictAction.FAIL) {
                     break;
                 }
@@ -404,8 +419,8 @@ public final class RenameEngine {
                 return;
             }
         }
-        Logging.warn(tr("log.deletedForGood", f));
         Files.delete(f.toPath());
+        Logging.warn(tr("log.deletedForGood", f));
     }
 
     /** {@link RecycleBin#move}, replaceable in tests. */

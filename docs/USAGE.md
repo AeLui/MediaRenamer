@@ -174,7 +174,8 @@ Options: **Clean up and rename** (uses the suggestions), **Rename without change
 ## If the target already exists
 
 Whatever the option, a file whose target is that same file under another path (a mapped drive and its network path, a
-link or a hard link to it) is skipped: it is never replaced by itself.
+link or a hard link to it) is skipped: it is never replaced by itself. A replaced file is only discarded when the new one
+is in place; in the recycle bin it is called `Name.old.mkv`.
 
 Default option: **Ask each time**. It shows both files with their quality (resolution, codec, HDR,
 bitrate, audio, duration) and size, and lets you keep the existing one, replace it, keep both

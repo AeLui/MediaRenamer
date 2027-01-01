@@ -14,6 +14,8 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ### Fixed
 
+- *Replace* only discards the existing file when the new one is in place: if the rename fails (file in use, full disk...),
+  the existing file stays. In the recycle bin it is now called `Name.old.mkv`.
 - **Revert** in the history now also undoes *Copy*, *Keep link* and *Symbolic link*, and says which files could not be
   undone and why.
 - *Keep link* no longer moves the file when Windows does not allow creating links, and neither *Keep link* nor *Symbolic
