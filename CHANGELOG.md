@@ -7,6 +7,8 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ## [Unreleased]
 
+## [2.10.0] - 2027-01-01
+
 ### Added
 
 - Series are identified directly by their TheTVDB or TheMovieDB id when it is in the file name, the series folder
@@ -123,7 +125,8 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 - OMDb (poor results): profiles and preferences that used it switch to TheMovieDB.
 - The action selector in profiles: profiles no longer set the action.
 
-[Unreleased]: https://github.com/AeLui/MediaRenamer/compare/v2.9.4...HEAD
+[Unreleased]: https://github.com/AeLui/MediaRenamer/compare/v2.10.0...HEAD
+[2.10.0]: https://github.com/AeLui/MediaRenamer/compare/v2.9.4...v2.10.0
 [2.9.4]: https://github.com/AeLui/MediaRenamer/compare/v2.9.3...v2.9.4
 [2.9.3]: https://github.com/AeLui/MediaRenamer/compare/v2.9.2...v2.9.3
 [2.9.2]: https://github.com/AeLui/MediaRenamer/compare/v2.9.1...v2.9.2
