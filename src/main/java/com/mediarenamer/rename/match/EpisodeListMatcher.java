@@ -15,19 +15,23 @@ import com.mediarenamer.web.EpisodeListProvider;
 import com.mediarenamer.web.MultiEpisode;
 import com.mediarenamer.web.SearchResult;
 import com.mediarenamer.web.SortOrder;
+import com.mediarenamer.web.WebRequest;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
 /**
  * Episode mode:
  * <ol>
- * <li>Groups the files by detected series name.</li>
+ * <li>Takes the series of the files with an explicit id of the provider ({@link SeriesIds}) directly, unless the
+ * query is forced.</li>
+ * <li>Groups the other files by detected series name.</li>
  * <li>Searches each name in the provider and picks the series (automatically if unambiguous; otherwise
  * it asks the user: "Select best match for ...").</li>
  * <li>Downloads the episode list with the chosen order and language.</li>
@@ -53,7 +57,8 @@ public class EpisodeListMatcher implements AutoCompleteMatcher {
 
         List<Match<Object, File>> result = new ArrayList<>();
         Map<SearchResult, List<File>> bySeries = new LinkedHashMap<>();
-        Map<String, List<File>> groups = o.hasQuery() ? Map.of(o.query(), primary) : MediaDetection.groupBySeries(primary);
+        Map<String, List<File>> groups = o.hasQuery() ? Map.of(o.query(), primary)
+                : MediaDetection.groupBySeries(matchIds(primary, bySeries, o));
         for (Map.Entry<String, List<File>> group : groups.entrySet()) {
             if (o.cancelled().getAsBoolean()) {
                 return result;
@@ -72,7 +77,10 @@ public class EpisodeListMatcher implements AutoCompleteMatcher {
                 continue;
             }
             Logging.info(tr("log.seriesFound", query, series) + " [" + provider.getIdentifier() + "::" + series.getId() + "]");
-            bySeries.computeIfAbsent(series, k -> new ArrayList<>()).addAll(group.getValue());
+            // the same series may already be there, found by its id or under another name
+            int id = series.getId();
+            SearchResult known = bySeries.keySet().stream().filter(s -> s.getId() == id).findFirst().orElse(series);
+            bySeries.computeIfAbsent(known, k -> new ArrayList<>()).addAll(group.getValue());
         }
 
         for (Map.Entry<SearchResult, List<File>> e : bySeries.entrySet()) {
@@ -84,6 +92,46 @@ public class EpisodeListMatcher implements AutoCompleteMatcher {
             result.addAll(matchEpisodes(e.getValue(), episodes, o.strict()));
         }
         return AutoCompleteMatcher.addCompanions(files, result);
+    }
+
+    /** Adds to bySeries the files whose series is found by its id and returns the others, in their order. */
+    private List<File> matchIds(List<File> files, Map<SearchResult, List<File>> bySeries, Options o) throws Exception {
+        SeriesIds ids = new SeriesIds(provider.getIdentifier());
+        Map<Integer, List<File>> byId = new LinkedHashMap<>();
+        for (File f : files) {
+            Integer id = ids.find(f);
+            if (id != null) {
+                byId.computeIfAbsent(id, k -> new ArrayList<>()).add(f);
+            }
+        }
+        List<File> others = new ArrayList<>(files);
+        for (Map.Entry<Integer, List<File>> e : byId.entrySet()) {
+            if (o.cancelled().getAsBoolean()) {
+                break;
+            }
+            SearchResult series = seriesById(e.getKey(), o.locale());
+            if (series == null) {
+                Logging.info(tr("log.seriesIdNotFound", e.getKey()));
+                continue;
+            }
+            Logging.info(tr("log.seriesById", e.getKey(), series));
+            bySeries.computeIfAbsent(series, k -> new ArrayList<>()).addAll(e.getValue());
+            others.removeAll(e.getValue());
+        }
+        return others;
+    }
+
+    /** The series with that id, or null if the provider has none; other errors are thrown. */
+    private SearchResult seriesById(int id, Locale locale) throws Exception {
+        try {
+            SearchResult series = provider.getSeries(id, locale);
+            return series.getName() == null || series.getName().isBlank() ? null : series;
+        } catch (WebRequest.HttpException e) {
+            if (e.getStatus() == 404) {
+                return null;
+            }
+            throw e;
+        }
     }
 
     private SearchResult selectSeries(String query, List<String> files, Options o) throws Exception {

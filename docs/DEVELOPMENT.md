@@ -124,6 +124,8 @@ take them from the app run with `-Dmediarenamer.data=<temp folder>`, never with 
 | `EpisodeChooserTest` | Episode chooser filter |
 | `SetupWizardTest` | First-run wizard: steps in order, live language change, "Skip" saves the language; every API key has label and info text |
 | `SettingsFirstRunTest` | First run = no preferences file at startup |
+| `SeriesIdsTest` | TheTVDB/TheMovieDB ids in names, folders and `tvshow.nfo`, generic folders, hostile `.nfo` files |
+| `EpisodeListMatcherIdTest` | Series taken by id without search, fallback to the name (404, no name), other errors reported, forced query, id digits never episodes |
 | `EpisodeMatchingTest` | `Matcher` + `EpisodeMetrics`: SxE, multi-episode, season from the folder, strict mode, bare numbers vs absolute numbers |
 | `JellyfinClientTest` | Jellyfin scan (`POST /Library/Refresh`, token header, `/System/Info`, wrong key, server down, URL, profile precedence) and the API keys page by version (`/System/Info/Public`) against a local `HttpServer` |
 | `RenamePanelLayoutTest` | The two list cards are equally wide and the window is symmetric, in every language and window width |

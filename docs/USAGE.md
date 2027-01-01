@@ -110,6 +110,13 @@ MediaRenamer is opened. Do not confuse it with the *data language* (titles, over
 
 ![Preferences](img/screenshot-preferences.png)
 
+## Series by id
+
+A TheTVDB or TheMovieDB id takes the files straight to that series, without searching by name or asking. It can be in
+the file name, in the series folder (`Dark {tvdb-305288}`, `Dark [tmdbid-70523]`) or in the `tvshow.nfo` of that
+folder (as written by Jellyfin, Emby or Kodi). It must be of the chosen source; otherwise, or if no series has that id,
+the name is searched as usual. **Manual search** wins over the id. Details: [MATCHING.md](MATCHING.md#3-series--movie-name).
+
 ## Fixing before renaming
 
 | I need… | How |

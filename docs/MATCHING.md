@@ -2,7 +2,7 @@
 
 ## 1. Name cleanup (`MediaDetection.stripReleaseInfo`)
 
-In this order: the video/subtitle/audio extension, embedded CRCs `[ABCD1234]`, groups in `[]`/`{}` (and `()` in strict
+In this order: the video/subtitle/audio extension, series ids (`tvdb-305288`), embedded CRCs `[ABCD1234]`, groups in `[]`/`{}` (and `()` in strict
 mode), and the release tokens of `ReleaseInfo` (all case-insensitive and matched as whole tokens only, so `TS` never
 matches inside `Tests`):
 
@@ -62,6 +62,18 @@ Other detectors: `DateMatcher` (`2024.03.15`, `20240315`, `15.03.2024`), anime a
 
 ## 3. Series / movie name
 
+- **Series id** (`SeriesIds`, before any name detection): `tvdb-305288`, `tvdbid-305288`, `tmdb-70523`,
+  `tmdbid-70523` (also with `=`, usually between `{}` or `[]`). Only an id of the chosen source counts (TheTVDB or
+  TheMovieDB::TV). Order: file name > folder name > `tvshow.nfo`, walking up until the series folder (the first one that
+  is not a season or generic folder). Generic-folder rule: a folder with a generic name directly above a season folder
+  (`Complete Savages/Season 1`) may be a series, so its `tvshow.nfo` is read too, and the walk goes on if it has no id;
+  the `tvshow.nfo` of other generic folders (`Downloads`) is ignored. In the `.nfo` only direct children of `<tvshow>`
+  count (`<uniqueid type="tvdb">`, `<tvdbid>`, `<tmdbid>`); files of 1 MB or more are ignored. A series with that id is
+  used directly, without search or question. If the source has none (HTTP 404 or no name), its files are searched by
+  name; other errors are reported. Relative paths are resolved first, so the folders above the current one count too.
+  Files whose series is found by name and turns out to be one already found by id are matched together with them.
+  A forced query (`--q`, *Manual search*) wins over ids. The id token is removed
+  from names before detecting the series name and the episode numbers.
 - **Series**: text before the first SxE, anime absolute number (`Frieren - 05`) or air date (`2024.03.15`,
   `20240315`) of the clean name, without
   a trailing "Season" word; a year in the name is kept (`Doctor Who 2005`). If there is none, or it is at the very

@@ -95,7 +95,7 @@ public class EpisodeMetrics {
     }
 
     private static Analysis analyze(File f) {
-        String name = MediaDetection.nameWithParentSeason(f);
+        String name = MediaDetection.removeSeriesIds(MediaDetection.nameWithParentSeason(f));
         String stripped = MediaDetection.stripReleaseInfo(name, false);
         List<SxE> sxe = LENIENT.match(stripped);
         if (sxe == null) {

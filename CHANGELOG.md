@@ -7,6 +7,11 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ## [Unreleased]
 
+### Added
+
+- Series are identified directly by their TheTVDB or TheMovieDB id when it is in the file name, the series folder
+  (`Dark {tvdb-305288}`) or its `tvshow.nfo`, without searching by name.
+
 ### Fixed
 
 - **Revert** in the history now also undoes *Copy*, *Keep link* and *Symbolic link*, and says which files could not be

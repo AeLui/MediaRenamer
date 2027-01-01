@@ -20,6 +20,9 @@ public final class MediaDetection {
 
     private static final SeasonEpisodeMatcher LENIENT = new SeasonEpisodeMatcher(false);
 
+    /** Explicit series id in a name: "tvdb-305288", "tmdbid=70523". Group 1 is the source, group 2 the number. */
+    public static final Pattern SERIES_ID = Pattern.compile("(?i)(?<![\\p{L}\\p{N}])(tvdb|tmdb)(?:id)?[-=](\\d{1,9})(?!\\d)");
+
     private static final Pattern YEAR = Pattern.compile("(?<![\\p{L}\\p{N}])(?:19|20)\\d{2}(?![\\p{L}\\p{N}])");
     private static final Pattern BRACKETED_YEAR = Pattern.compile("[(\\[]\\s*((?:19|20)\\d{2})\\s*[)\\]]");
     private static final Pattern SQUARE_OR_CURLY = Pattern.compile("\\[[^\\[\\]]*\\]|\\{[^{}]*\\}");
@@ -74,7 +77,8 @@ public final class MediaDetection {
 
     /**
      * Cleans a release name: removes the media extension, embedded checksums, [...] and {...} groups (and (...) in
-     * strict mode) and the release tokens of {@link ReleaseInfo}; dots and underscores become spaces. Years are kept.
+     * strict mode), series ids and the release tokens of {@link ReleaseInfo}; dots and underscores become spaces. Years are
+     * kept.
      *
      * <p>Site words are removed anywhere. Every other release token is removed from the end of the title on: the first
      * strong token (format, source, 3D, repack), the first year after some text or the first season/episode code. Words
@@ -84,7 +88,7 @@ public final class MediaDetection {
         if (name == null) {
             return null;
         }
-        String s = withoutMediaExtension(name);
+        String s = removeSeriesIds(withoutMediaExtension(name));
         s = Normalization.removeEmbeddedChecksum(s);
         s = removeAll(SQUARE_OR_CURLY, s);
         if (strict) {
@@ -95,6 +99,11 @@ public final class MediaDetection {
         s = removeAll(EMPTY_BRACKETS, s);
         s = SPACES.matcher(s).replaceAll(" ").trim();
         return trimStart(trimEnd(s, "-"), "-");
+    }
+
+    /** Removes series ids, whose digits are neither part of a title nor episode numbers. */
+    public static String removeSeriesIds(String name) {
+        return SERIES_ID.matcher(name).replaceAll(" ");
     }
 
     /** Removes the pattern repeatedly, so nested groups go too. */
@@ -217,6 +226,11 @@ public final class MediaDetection {
     /** True for folder names that never name a series or a movie (season, extras, disc folders and library roots). */
     public static boolean isGenericFolder(String name) {
         return name != null && GENERIC_FOLDER.matcher(Normalization.stripDiacritics(name)).find();
+    }
+
+    /** True for season folders ("Season 2", "Temporada 03", "S04"). */
+    public static boolean isSeasonFolder(String name) {
+        return name != null && SEASON_FOLDER.matcher(name).matches();
     }
 
     /** Season given by the parent folder ("Season 2", "Temporada 03", "S04"), or null. */

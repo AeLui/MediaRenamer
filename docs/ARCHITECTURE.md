@@ -23,7 +23,7 @@ com.mediarenamer
 
 ```
  Files ──► AutoCompleteMatcher (depending on the source chosen in "Fetch Data")
-               │  EpisodeListMatcher: groups by series → search → pick series → episode list
+               │  EpisodeListMatcher: ids (SeriesIds); the rest by series name → search → pick → episode list
                │                      → Matcher(EpisodeMetrics) → MultiEpisode
                │  MovieMatcher:       ids in name/.nfo → "Title (Year)" → search → pick
                │  MusicMatcher:       AcoustID (fpcalc) or ID3 (MediaInfo)

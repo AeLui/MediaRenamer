@@ -178,6 +178,8 @@ public final class WebRequest {
             javax.xml.parsers.DocumentBuilder builder = f.newDocumentBuilder();
             // any entity that still reaches the resolver (e.g. a future parser default) resolves to nothing
             builder.setEntityResolver((publicId, systemId) -> new org.xml.sax.InputSource(new java.io.StringReader("")));
+            // the default handler prints to stderr; this one only throws on fatal errors, as the default also does
+            builder.setErrorHandler(new org.xml.sax.helpers.DefaultHandler());
             return builder.parse(new ByteArrayInputStream(data));
         } catch (Exception e) {
             throw new IOException(com.mediarenamer.app.I18n.tr("error.xml", e.getMessage()), e);

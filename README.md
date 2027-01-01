@@ -20,6 +20,8 @@ command line.
 - **Detection**: series/movie name, year, `S01E02`/`1x02`/multi-episode/specials, dates,
   absolute numbering, season from the folder, "release info" cleanup (quality, codec, group, language) that keeps
   title words such as *The English Patient*.
+- **Series by id**: a TheTVDB or TheMovieDB id in the file name, the series folder (`Dark {tvdb-305288}`) or its
+  `tvshow.nfo` picks the series without searching by name.
 - **Matching**: one-to-one metric cascade (`Matcher`, see [MATCHING.md](docs/MATCHING.md)), *Strict* and *Opportunistic* modes,
   Airdate/DVD/Absolute/Digital/Story/Production orders.
 - **Format**: Groovy expressions, ~110 variables (`{n}`, `{y}`, `{vf}`, `{plex}`...)

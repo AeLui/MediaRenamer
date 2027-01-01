@@ -2,9 +2,12 @@ package com.mediarenamer.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,6 +65,21 @@ class WebRequestXmlTest {
         } catch (IOException e) {
             assertFalse(String.valueOf(e.getMessage()).contains("SECRET"), e.getMessage());
         }
+    }
+
+    @Test
+    void brokenDocumentFailsWithoutPrintingToStderr() {
+        PrintStream original = System.err;
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        System.setErr(new PrintStream(err, true));
+        try {
+            IOException e = assertThrows(IOException.class, () -> parse("<r><t></r>"));
+            assertTrue(e.getCause() instanceof org.xml.sax.SAXParseException);
+            assertTrue(e.getMessage().contains(e.getCause().getMessage()), e.getMessage());
+        } finally {
+            System.setErr(original);
+        }
+        assertEquals("", err.toString());
     }
 
     @Test

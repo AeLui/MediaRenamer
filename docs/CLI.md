@@ -58,6 +58,10 @@ java -jar MediaRenamer.jar -rename "D:/Downloads" -r --profile "TV Shows for Ple
 | `-clean` | applies the cleanup suggested by the name pre-check | warns only |
 | `-debug` | detailed logging (URLs with hidden keys) | no |
 
+In series mode a TheTVDB or TheMovieDB id in the file name, the series folder (`Dark {tvdb-305288}`) or its
+`tvshow.nfo` picks the series without searching by name ([MATCHING.md](MATCHING.md#3-series--movie-name)); `--q` wins
+over any id.
+
 Exit codes: `0` ok · `1` wrong usage · `2` missing API key / MediaInfo · `3` error · `4` there were errors while renaming.
 
 ### Examples
