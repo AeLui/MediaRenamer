@@ -337,7 +337,7 @@ public final class RenameEngine {
                 }
                 produced.add(targetKey(result));
                 if (replaced != null) {
-                    discard(replaced, withoutTrash, produced);
+                    discard(replaced, to, withoutTrash, produced);
                 }
             } catch (IOException | RuntimeException ex) {
                 String error = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
@@ -346,7 +346,7 @@ public final class RenameEngine {
                     history.add(History.element(from, to, action));
                     produced.add(targetKey(to));
                     if (replaced != null) {
-                        discard(replaced, withoutTrash, produced);
+                        discard(replaced, to, withoutTrash, produced);
                     }
                 } else if (replaced != null) {
                     String problem = replaced.restore();
@@ -362,12 +362,14 @@ public final class RenameEngine {
         return finish(history, renamed, failed, skipped, withoutTrash, false);
     }
 
-    private static void discard(Replacement replaced, List<KeptFile> withoutTrash, Set<String> produced) {
+    private static void discard(Replacement replaced, File target, List<KeptFile> withoutTrash, Set<String> produced) {
         File kept = replaced.discard(replacedBin);
         if (kept != null) {
             withoutTrash.add(new KeptFile(kept));
             // its place is taken: a later file of this run there would be deleted by the user's yes
             produced.add(targetKey(kept));
+            // the kept path is the real one: also as the run writes that folder (short names, mapped drives)
+            produced.add(targetKey(new File(target.getParentFile(), kept.getName())));
         }
     }
 

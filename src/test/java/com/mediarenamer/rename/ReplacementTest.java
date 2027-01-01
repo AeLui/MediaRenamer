@@ -240,6 +240,26 @@ class ReplacementTest {
         assertEquals(List.of("Movie.mkv", "other.mkv"), names());
     }
 
+    /** The kept file is known by its long path: its place is also taken for the short names of Windows. */
+    @Test
+    void aYesNeverDeletesAFileOfTheSameRunWithShortNames() throws Exception {
+        assumeTrue(System.getProperty("os.name").startsWith("Windows"), "Windows only");
+        Process cmd = new ProcessBuilder("cmd", "/c", "for %I in (.) do @echo %~sfI").directory(dir.toFile()).start();
+        Path folder = Path.of(new String(cmd.getInputStream().readAllBytes()).trim());
+        assumeTrue(!folder.getFileName().equals(dir.getFileName()), "the drive has no short names");
+        RenameEngine.replacedBin = f -> false;
+        Files.writeString(dir.resolve("other.mkv"), "another new video");
+        File other = folder.resolve("other.mkv").toFile();
+
+        RenameEngine.Result result = RenameEngine.execute(
+                List.of(new RenameEngine.Entry(folder.resolve("old.mkv").toFile(), null, folder.resolve("Movie.mkv").toFile(), null),
+                        new RenameEngine.Entry(other, null, folder.resolve("Movie.old.mkv").toFile(), null)),
+                RenameAction.MOVE, ConflictAction.OVERRIDE, null);
+
+        assertEquals(Set.of(other), result.failed().keySet());
+        assertEquals(List.of("Movie.mkv", "Movie.old.mkv", "other.mkv"), names());
+    }
+
     @Test
     void aKeptFileThatChangedIsNotDeleted() throws IOException {
         RenameEngine.replacedBin = f -> false;
