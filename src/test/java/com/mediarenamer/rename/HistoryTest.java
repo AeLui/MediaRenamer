@@ -1,10 +1,12 @@
 package com.mediarenamer.rename;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.StringWriter;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -50,6 +52,60 @@ class HistoryTest {
         assertEquals("Date,Source,Target", lines[0]);
         assertEquals("2026-10-24 09:05:07,\"C:/in/Movie, The.mkv\",\"Z:/Movies/The \"\"Movie\"\" (2001).mkv\"", lines[1]);
         assertEquals("2026-10-24 09:05:07,C:/in/plain.mkv,C:/in/plain (2002).mkv", lines[2]);
+    }
+
+    private static History.Element reloaded(Path file) {
+        History h = new History(file);
+        h.load();
+        return h.entries().get(0).element();
+    }
+
+    @Test
+    void actionSurvivesReload(@TempDir Path dir) {
+        Path file = dir.resolve("history.xml");
+        new History(file).add(Map.of(new File(dir.toFile(), "a.mkv"), new File(dir.toFile(), "b.mkv")), RenameAction.KEEPLINK);
+
+        History.Element e = reloaded(file);
+        assertEquals(RenameAction.KEEPLINK, e.action());
+        assertEquals(-1, e.size());
+        assertEquals(-1, e.modified());
+    }
+
+    @Test
+    void copyRecordsSizeAndTime(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("history.xml");
+        File target = Files.writeString(dir.resolve("b.mkv"), "12345").toFile();
+        new History(file).add(Map.of(new File(dir.toFile(), "a.mkv"), target), RenameAction.COPY);
+
+        History.Element e = reloaded(file);
+        assertEquals(RenameAction.COPY, e.action());
+        assertEquals(5, e.size());
+        assertEquals(target.lastModified(), e.modified());
+    }
+
+    @Test
+    void entriesOfEarlierVersionsHaveNoAction(@TempDir Path dir) throws IOException {
+        Path file = writeHistory(dir, "<rename dir=\"C:/in\" from=\"a\" to=\"b\"/>");
+
+        History.Element e = reloaded(file);
+        assertNull(e.action());
+        assertEquals(-1, e.size());
+        assertEquals(-1, e.modified());
+    }
+
+    @Test
+    void unknownActionIsTreatedAsNone(@TempDir Path dir) throws IOException {
+        Path file = writeHistory(dir, "<rename dir=\"C:/in\" from=\"a\" to=\"b\" action=\"SHRED\" size=\"x\" modified=\"\"/>");
+
+        History.Element e = reloaded(file);
+        assertNull(e.action());
+        assertEquals(-1, e.size());
+        assertEquals(-1, e.modified());
+    }
+
+    private static Path writeHistory(Path dir, String rename) throws IOException {
+        return Files.writeString(dir.resolve("history.xml"),
+                "<history><sequence date=\"2026-01-01T10:00:00Z\">" + rename + "</sequence></history>");
     }
 
     @Test

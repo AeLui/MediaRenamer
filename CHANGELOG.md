@@ -7,6 +7,12 @@ and the versions follow [Semantic Versioning](https://semver.org/). The section 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Revert** in the history now also undoes *Copy*, *Keep link* and *Symbolic link*, and says which files could not be
+  undone and why. A *Keep link* that fails for lack of permission to create links still moves the file, but is not in the
+  history and cannot be undone.
+
 ## [2.9.4] - 2026-12-25
 
 ### Changed

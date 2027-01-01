@@ -3,10 +3,13 @@ package com.mediarenamer.ui;
 import static com.mediarenamer.app.I18n.tr;
 
 import com.mediarenamer.app.I18n;
+import com.mediarenamer.app.Logging;
 import com.mediarenamer.rename.History;
+import com.mediarenamer.rename.RenameAction;
 import com.mediarenamer.rename.RenameEngine;
 
 import java.awt.BorderLayout;
+import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.io.File;
 import java.io.IOException;
@@ -16,7 +19,12 @@ import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -28,7 +36,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 
@@ -53,8 +63,11 @@ public class HistoryDialog extends JDialog {
     private final JButton next = pagerButton("›", "history.next");
     private final JButton last = pagerButton("»", "history.last");
     private final JButton export = new JButton(tr("history.export"));
+    private final JButton revert = new JButton(tr("history.revert"));
+    private final JButton close = new JButton(tr("common.close"));
     private List<History.Entry> entries = new ArrayList<>();
     private int page;
+    private boolean working;
 
     public HistoryDialog(JFrame owner) {
         super(owner, tr("main.history"), true);
@@ -84,10 +97,8 @@ public class HistoryDialog extends JDialog {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         export.setToolTipText(tr("history.export.tooltip"));
         export.addActionListener(e -> exportCsv());
-        JButton revert = new JButton(tr("history.revert"));
         revert.setToolTipText(tr("history.revert.tooltip"));
         revert.addActionListener(e -> revert());
-        JButton close = new JButton(tr("common.close"));
         close.addActionListener(e -> dispose());
         buttons.add(export);
         buttons.add(revert);
@@ -148,6 +159,18 @@ public class HistoryDialog extends JDialog {
         export.setEnabled(!entries.isEmpty());
     }
 
+    /** Reads the history again, staying on the same page. */
+    private void reload() {
+        int keep = page;
+        load();
+        showPage(keep);
+    }
+
+    /** True while a revert is moving or deleting files. */
+    boolean isWorking() {
+        return working;
+    }
+
     private void revert() {
         int[] rows = table.getSelectedRows();
         if (rows.length == 0) {
@@ -155,19 +178,124 @@ public class HistoryDialog extends JDialog {
             return;
         }
         int offset = page * PAGE_SIZE;
-        List<History.Element> chosen = new ArrayList<>();
+        List<History.Entry> selected = new ArrayList<>();
         for (int r : rows) {
-            chosen.add(entries.get(offset + r).element());
+            selected.add(entries.get(offset + r));
         }
-        if (JOptionPane.showConfirmDialog(this, tr("history.revert.confirm", chosen.size()), tr("history.revert"),
+        List<History.Element> chosen = History.undoOrder(selected);
+        String question = tr("history.revert.confirm", chosen.size());
+        if (chosen.stream().anyMatch(e -> e.action() == RenameAction.COPY)) {
+            question += "\n" + tr("history.revert.confirm.copies");
+        }
+        if (JOptionPane.showConfirmDialog(this, question, tr("history.revert"),
                 JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
             return;
         }
-        List<File> restored = RenameEngine.revert(chosen);
-        JOptionPane.showMessageDialog(this, tr("history.revert.done", restored.size(), chosen.size()));
-        int keep = page;
-        load();
-        showPage(keep);
+        inBackground(() -> RenameEngine.revert(chosen), result -> reverted(chosen.size(), result));
+    }
+
+    /** Asks about the copies that have no recycle bin to go to, and shows the result. */
+    private void reverted(int total, RenameEngine.RevertResult result) {
+        List<History.Element> copies = result.withoutTrash();
+        if (copies.isEmpty()) {
+            showResult(result.reverted().size(), total, result.failed());
+            return;
+        }
+        boolean delete = confirmsPermanentDelete((options, initial) -> JOptionPane.showOptionDialog(this,
+                tr("history.revert.noTrash", copies.size()), tr("history.revert"), JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE, null, options, initial));
+        Map<History.Element, String> failed = new LinkedHashMap<>(result.failed());
+        if (!delete) {
+            copies.forEach(e -> failed.put(e, tr("history.revert.kept")));
+            showResult(result.reverted().size(), total, failed);
+            return;
+        }
+        inBackground(() -> RenameEngine.deleteCopies(copies), deleted -> {
+            failed.putAll(deleted.failed());
+            showResult(result.reverted().size() + deleted.reverted().size(), total, failed);
+        });
+    }
+
+    /** A question with its own buttons: returns the index of the chosen one, or {@link JOptionPane#CLOSED_OPTION}. */
+    @FunctionalInterface
+    interface Question {
+        int ask(Object[] options, Object initialValue);
+    }
+
+    /** Deleting for good must be chosen: No is the default, and closing the question keeps the files. */
+    static boolean confirmsPermanentDelete(Question question) {
+        Object[] options = { tr("common.yes"), tr("common.no") };
+        return question.ask(options, options[1]) == JOptionPane.YES_OPTION;
+    }
+
+    /** Runs the work off the Swing thread; meanwhile the window cannot be used or closed. */
+    private void inBackground(Supplier<RenameEngine.RevertResult> work, Consumer<RenameEngine.RevertResult> done) {
+        busy(true);
+        new SwingWorker<RenameEngine.RevertResult, Void>() {
+            @Override
+            protected RenameEngine.RevertResult doInBackground() {
+                return work.get();
+            }
+
+            @Override
+            protected void done() {
+                busy(false);
+                try {
+                    done.accept(get());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    failed(e.getCause(), message -> JOptionPane.showMessageDialog(HistoryDialog.this, message, tr("history.revert"),
+                            JOptionPane.ERROR_MESSAGE));
+                }
+            }
+        }.execute();
+    }
+
+    /** An unexpected error may leave part of the work done. */
+    void failed(Throwable cause, Consumer<String> show) {
+        Logging.warn("[REVERT] " + cause);
+        reload();
+        show.accept(tr("common.error", cause));
+    }
+
+    void busy(boolean busy) {
+        working = busy;
+        setCursor(Cursor.getPredefinedCursor(busy ? Cursor.WAIT_CURSOR : Cursor.DEFAULT_CURSOR));
+        setDefaultCloseOperation(busy ? DO_NOTHING_ON_CLOSE : HIDE_ON_CLOSE);
+        revert.setEnabled(!busy);
+        close.setEnabled(!busy);
+        if (busy) {
+            for (JButton b : new JButton[] { first, previous, next, last, export }) {
+                b.setEnabled(false);
+            }
+        } else {
+            // restores the pager and the export button
+            showPage(page);
+        }
+    }
+
+    private void showResult(int undone, int total, Map<History.Element, String> failed) {
+        JTextArea text = new JTextArea(resultMessage(undone, total, failed));
+        text.setEditable(false);
+        text.setLineWrap(true);
+        text.setWrapStyleWord(true);
+        text.setColumns(50);
+        text.setRows(Math.min(failed.isEmpty() ? 2 : failed.size() + 4, 15));
+        text.setCaretPosition(0);
+        JOptionPane.showMessageDialog(this, new JScrollPane(text), tr("history.revert"),
+                failed.isEmpty() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+        reload();
+    }
+
+    /** How many renames were undone and, if any failed, one line per file with the reason. */
+    static String resultMessage(int undone, int total, Map<History.Element, String> failed) {
+        StringBuilder text = new StringBuilder(tr("history.revert.done", undone, total));
+        if (!failed.isEmpty()) {
+            text.append("\n\n").append(tr("history.revert.failed"));
+            failed.forEach((e, reason) -> text.append('\n').append(e.target().getName()).append(": ").append(reason));
+        }
+        return text.toString();
     }
 
     private void exportCsv() {

@@ -120,7 +120,12 @@ com.mediarenamer
 - `Mode` (Episode/Movie/Music/File): default format, sources and matcher of each mode.
 - `RenameEngine`: format, resolve target and extension, execute, undo. Within one run a target already produced is
   never replaced or indexed onto (the later file fails), and a file still pending in the run is never replaced.
-- `RenameAction`, `ConflictAction`, `History` (`history.xml`).
+- `RenameAction`, `ConflictAction`, `History` (`history.xml`, which records the action of each file).
+- `RenameEngine.revert` undoes each entry according to its action and returns a `RevertResult` (undone, failed with the
+  reason, copies without recycle bin); `deleteCopies` deletes those for good, checking each one again.
+- `RecycleBin`: moves a file to the recycle bin without ever destroying it silently. On Windows it calls
+  `SHFileOperationW` through JNA (`Desktop.moveToTrash` can delete for good and report success) and assumes there is no
+  bin outside fixed drives.
 - `Preset` (a profile) and `Presets` (`presets.json` store +
   own fields `outputFolder`, `jellyfinScan` and `plexScan`, which take precedence over `jellyfin.scan` / `plex.scan` via
   `JellyfinClient.scanAfterRename(presetOverride)` / `PlexClient.scanAfterRename(presetOverride)`).
@@ -195,7 +200,7 @@ com.mediarenamer
   in a `SwingWorker`, cancelled by the next edit; the *Variables* link lists `FormatDialog.VARIABLES` in its tooltip),
   `BindingsDialog`,
   `HistoryDialog` (one table Date/Source/Target from `History.entries()`, newest first, pages of 50 rows, *Revert* of the
-  selected rows and CSV export with `History.writeCsv`), `PreferencesDialog` (categories in a sidebar, see `SettingsPages`).
+  selected rows in a `SwingWorker` and CSV export with `History.writeCsv`), `PreferencesDialog` (categories in a sidebar, see `SettingsPages`).
 - All network/MediaInfo work runs in a `SwingWorker`; questions to the user from background threads
   go through `SearchDialog.SwingSelector` (`invokeAndWait`).
 

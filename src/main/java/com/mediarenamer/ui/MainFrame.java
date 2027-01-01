@@ -15,6 +15,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.util.Arrays;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -89,10 +90,11 @@ public class MainFrame extends JFrame implements UpdateDialog.Busy {
         f.setAlwaysOnTop(false);
     }
 
-    /** True while a rename or a data fetch is running: an update must not end the application then. */
+    /** True while a rename, a data fetch or a revert is running: an update must not end the application then. */
     @Override
     public boolean isBusy() {
-        return panel != null && panel.isBusy();
+        return panel != null && panel.isBusy()
+                || Arrays.stream(getOwnedWindows()).anyMatch(w -> w instanceof HistoryDialog history && history.isWorking());
     }
 
     private void deliver(SingleInstance.Request request) {

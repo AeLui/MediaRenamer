@@ -146,6 +146,9 @@ take them from the app run with `-Dmediarenamer.data=<temp folder>`, never with 
 | `BatchCollisionTest` | Same target twice in one run (every policy, test mode, case-insensitive), pending source never replaced, indexing skips reserved names |
 | `ToolLookupTest` | No tool lookup relative to the working directory (planted DLL ignored), malformed `PATH` entries, process timeout |
 | `SaveSafetyTest` | Atomic writes, history round trip with special characters, unique profile ids |
+| `RevertTest` | Undo by action: copies only deleted if the original is intact and the copy unchanged, never without asking where there is no recycle bin, links only removed if they are the ones created, nothing moved over another file, shell failures translated. Symbolic link cases are skipped without the privilege to create them |
+| `HistoryDialogTest` | History window: permanent deletion needs an explicit Yes (No is the default), the application counts as busy during a revert, an unexpected error is logged and the history reloaded |
+| `HistoryRevertMessageTest` | Result shown after *Revert*: count, and file and reason of each failure |
 | `JellyfinInsecureUrlTest` | Plain http warning only for servers that do not look local |
 | `PlexClientTest` | Plex scan (sections + refresh per library, token only in the header, hostile library keys ignored), *Test connection*, wrong token, server down, default port; plex.tv PIN sign-in (polling, cancel, expiry, hostile tokens rejected), own servers only with safe addresses best first (relays, `file:`, user info rejected), address probing without token, bounded candidates, redacted logs; against a local `HttpServer` |
 | `ThirdPartyNoticesTest` | `THIRD-PARTY-NOTICES.txt` lists every runtime dependency of `pom.xml` with its version, reproduces the jars' `META-INF/NOTICE` and Groovy's bundled ANTLR/ASM licenses and the OpenJDK license, travels in the jar, is shipped by `build-exe.ps1`/`MediaRenamer.iss`; bounded reading; *About* → *Third-party licenses* shows it as plain text (English and Spanish). The same for `LICENSE` (GPL v3, declared in `pom.xml`): in the jar, shipped as `LICENSE.txt`, *About* shows *License: GNU GPL v3* and opens its text, and the notice no longer says "for personal use". *About* → *♥ Sponsor* points to the same GitHub Sponsors account as `.github/FUNDING.yml` |
@@ -155,6 +158,8 @@ The tests use no network (the Jellyfin and Plex ones start a server on `127.0.0.
 sets `mediarenamer.data=target/test-data` in surefire, because `Settings.get()` would load (and migrate)
 `%APPDATA%\MediaRenamer`. For tests against real APIs, write tests that check
 `Boolean.getBoolean("network")` and run them with `mvn test -Dnetwork=true` (the pom already passes the property).
+The `RevertTest` case that really sends a small temporary file to your recycle bin is skipped unless you ask for it with
+`mvn test -Dmediarenamer.test.recycleBin=true`.
 
 ### Testing in the application
 

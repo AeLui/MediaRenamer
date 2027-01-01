@@ -48,7 +48,9 @@ changed later in **Preferences**, which shows the same ⓘ icons. To see the wiz
 3. **Review** the *Target files* list and fix whatever is needed (see below).
 4. Choose the **Action** and **If it exists** options and press **Apply** (✓).
    Actions: *Move / rename*, *Copy*, *Keep link* (move and leave a symbolic link), *Symbolic link* and *Test*
-   (nothing is touched).
+   (nothing is touched). In Windows, *Keep link* and *Symbolic link* need permission to create links (Developer Mode or
+   running as administrator). Without it *Keep link* still moves the file and shows an error; that move does not enter
+   the **History**, so **Revert** cannot undo it.
 
 While data is being fetched or files renamed, a layer dims the window and blocks the application. It shows the
 progress (file *n* of *N* and its name) and a **Cancel** button (or the Esc key).
@@ -183,10 +185,31 @@ move between pages, next to *Page n of N · total renames*.
 
 ![History](img/screenshot-history.png)
 
-- **Revert**: select one or more rows (Ctrl/Shift + click) and press it to move those files back to their original
-  name and folder.
+- **Revert**: select one or more rows (Ctrl/Shift + click) and press it to undo what was done to those files. The
+  window then says how many were undone and, for the rest, which file and why.
 - **Export CSV…**: saves the whole history (all pages) to a `.csv` file with the columns Date, Source, Target
   (UTF-8, comma separator; it opens directly in Excel).
+
+What **Revert** does depends on the action used to rename:
+
+| Action | Revert |
+|---|---|
+| Move | Moves the file back |
+| Copy | Sends the copy to the recycle bin; the original stays |
+| Keep link | Removes the link at the original path and moves the file back |
+| Symbolic link | Deletes only the link |
+
+- A copy is **kept** if its original no longer exists or is no longer the same file, or if the copy has changed since
+  it was made (size or modification time).
+- A link is only removed if it is still the link that was created, and a file is never moved over another one.
+- A *Keep link* that failed for lack of permission to create links (see [Basic flow](#basic-flow)) moved the file but is not
+  in the History, so it cannot be undone here.
+- Where there is no recycle bin (network and removable drives), one question covers all the affected copies before
+  they are deleted permanently. The default answer is **No**, which keeps them.
+- With very long paths (over 260 characters) Windows may not be able to use the recycle bin; then the copy is kept and
+  the reason shown.
+- Entries saved by versions up to 2.9 do not record the action: the file is moved back if nothing is at the original
+  path.
 
 ## Updates
 

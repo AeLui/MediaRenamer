@@ -187,6 +187,14 @@ then the combined trust is not installed.
 | `%APPDATA%\MediaRenamer\cache\` | Cached HTTP responses (safe to delete). Responses older than 31 days (the longest expiry) are removed in the background at every start |
 | `%APPDATA%\FileRenamer\` | Data of FileRenamer (up to 1.1.1): copied once, then never read or modified again |
 
+Each renamed file in `history.xml` is a `rename` element with `dir` (original folder), `from` (original name) and `to`
+(new name, or full path if it changed folder), plus:
+
+| Attribute | Content |
+|---|---|
+| `action` | `MOVE`, `COPY`, `KEEPLINK` or `SYMLINK`. Absent in entries saved by versions up to 2.9 |
+| `size`, `modified` | Only for copies: size in bytes and modification time (epoch milliseconds) of the copy right after it was made. *Revert* keeps a copy that no longer matches them |
+
 ## Upgrading from FileRenamer
 
 The application was called **FileRenamer** up to 1.1.1. On the first start of MediaRenamer (GUI or CLI):

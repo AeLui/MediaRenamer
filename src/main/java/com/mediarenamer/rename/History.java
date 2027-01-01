@@ -34,11 +34,20 @@ import org.w3c.dom.NodeList;
  * &lt;/history&gt;
  * </pre>
  *
- * "to" is relative to "dir" if the target is in the same folder, absolute otherwise.
+ * "to" is relative to "dir" if the target is in the same folder, absolute otherwise. The optional attributes "action"
+ * ({@link RenameAction} name) and, for copies, "size" and "modified" say what was done.
  */
 public final class History {
 
-    public record Element(String dir, String from, String to) {
+    /**
+     * One renamed file. {@code action} is null if unknown (entry of an earlier version); {@code size} and
+     * {@code modified} (epoch millis) are those of the target, only set for copies and -1 otherwise.
+     */
+    public record Element(String dir, String from, String to, RenameAction action, long size, long modified) {
+        public Element(String dir, String from, String to) {
+            this(dir, from, to, null, -1, -1);
+        }
+
         public File source() {
             return new File(dir, from);
         }
@@ -66,6 +75,22 @@ public final class History {
             }
         }
         return list;
+    }
+
+    /**
+     * The chosen {@link #entries()} in the order to undo them: the most recent run first and, inside each run, the last
+     * renamed file first, so that a name freed by one rename and taken by a later one is freed again.
+     */
+    public static List<Element> undoOrder(List<Entry> chosen) {
+        List<Element> order = new ArrayList<>();
+        int run = 0;
+        for (int i = 0; i < chosen.size(); i++) {
+            if (i > 0 && !chosen.get(i).date().equals(chosen.get(i - 1).date())) {
+                run = order.size();
+            }
+            order.add(run, chosen.get(i).element());
+        }
+        return order;
     }
 
     /** Date format of the history window and the CSV export. */
@@ -138,7 +163,8 @@ public final class History {
                 NodeList renames = s.getElementsByTagName("rename");
                 for (int j = 0; j < renames.getLength(); j++) {
                     org.w3c.dom.Element r = (org.w3c.dom.Element) renames.item(j);
-                    elements.add(new Element(r.getAttribute("dir"), r.getAttribute("from"), r.getAttribute("to")));
+                    elements.add(new Element(r.getAttribute("dir"), r.getAttribute("from"), r.getAttribute("to"),
+                            action(r.getAttribute("action")), number(r.getAttribute("size")), number(r.getAttribute("modified"))));
                 }
                 OffsetDateTime date;
                 try {
@@ -154,18 +180,47 @@ public final class History {
         return list;
     }
 
-    /** Adds a sequence (one click on "Rename") and saves the file. */
+    /** Not {@link RenameAction#forName}, which turns anything unknown into MOVE. */
+    private static RenameAction action(String name) {
+        try {
+            return RenameAction.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static long number(String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** Adds a sequence of moved files and saves the file. */
     public synchronized void add(Map<File, File> renames) {
-        if (renames.isEmpty()) {
+        add(renames, RenameAction.MOVE);
+    }
+
+    /** Adds a sequence (one click on "Rename") and saves the file. */
+    public synchronized void add(Map<File, File> renames, RenameAction action) {
+        add(renames.entrySet().stream().map(r -> element(r.getKey(), r.getValue(), action)).toList());
+    }
+
+    /** Entry of a file just renamed: the size and time of a copy are the ones it has now. */
+    static Element element(File from, File to, RenameAction action) {
+        File dir = from.getAbsoluteFile().getParentFile();
+        File parentOfTarget = to.getAbsoluteFile().getParentFile();
+        String toValue = dir.equals(parentOfTarget) ? to.getName() : to.getAbsolutePath();
+        boolean copy = action == RenameAction.COPY;
+        return new Element(dir.getPath(), from.getName(), toValue, action, copy ? to.length() : -1, copy ? to.lastModified() : -1);
+    }
+
+    /** Adds a sequence of entries made with {@link #element} and saves the file. */
+    synchronized void add(List<Element> elements) {
+        if (elements.isEmpty()) {
             return;
         }
-        List<Element> elements = new ArrayList<>();
-        renames.forEach((from, to) -> {
-            File dir = from.getAbsoluteFile().getParentFile();
-            File parentOfTarget = to.getAbsoluteFile().getParentFile();
-            String toValue = dir.equals(parentOfTarget) ? to.getName() : to.getAbsolutePath();
-            elements.add(new Element(dir.getPath(), from.getName(), toValue));
-        });
         sequences.add(new Sequence(OffsetDateTime.now(), elements));
         targetIndex = null;
         save();
@@ -179,7 +234,17 @@ public final class History {
             w.append("    <sequence date=\"").append(f.format(s.date())).append("\">\n");
             for (Element e : s.elements()) {
                 w.append("        <rename dir=\"").append(xml(e.dir())).append("\" from=\"").append(xml(e.from())).append("\" to=\"")
-                        .append(xml(e.to())).append("\"/>\n");
+                        .append(xml(e.to())).append('"');
+                if (e.action() != null) {
+                    w.append(" action=\"").append(e.action().name()).append('"');
+                }
+                if (e.size() >= 0) {
+                    w.append(" size=\"").append(e.size()).append('"');
+                }
+                if (e.modified() >= 0) {
+                    w.append(" modified=\"").append(e.modified()).append('"');
+                }
+                w.append("/>\n");
             }
             w.append("    </sequence>\n");
         }

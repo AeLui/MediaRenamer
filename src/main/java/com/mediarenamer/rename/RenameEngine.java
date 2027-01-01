@@ -15,7 +15,10 @@ import com.mediarenamer.web.Movie;
 import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -236,6 +239,7 @@ public final class RenameEngine {
     public static Result execute(List<Entry> entries, RenameAction action, ConflictAction conflict, ConflictResolver resolver, Progress progress,
             java.util.function.BooleanSupplier cancelled) {
         Map<File, File> renamed = new LinkedHashMap<>();
+        List<History.Element> history = new ArrayList<>();
         Map<File, String> failed = new LinkedHashMap<>();
         List<File> skipped = new ArrayList<>();
         boolean test = action == RenameAction.TEST;
@@ -248,7 +252,7 @@ public final class RenameEngine {
         for (Entry e : entries) {
             if (cancelled != null && cancelled.getAsBoolean()) {
                 Logging.info(tr("log.cancelledAfter", renamed.size()));
-                return finish(action, renamed, failed, skipped, true);
+                return finish(action, history, renamed, failed, skipped, true);
             }
             i++;
             if (progress != null) {
@@ -282,7 +286,7 @@ public final class RenameEngine {
                     switch (d) {
                         case CANCEL -> {
                             Logging.info(tag + tr("log.cancelled"));
-                            return finish(action, renamed, failed, skipped, true);
+                            return finish(action, history, renamed, failed, skipped, true);
                         }
                         case KEEP_EXISTING -> {
                             Logging.info(tag + tr("log.keepExisting", to));
@@ -305,6 +309,9 @@ public final class RenameEngine {
                 File result = action.rename(from, to);
                 Logging.info("[" + action + "] " + from + " -> " + result);
                 renamed.put(from, result);
+                if (!test) {
+                    history.add(History.element(from, result, action));
+                }
                 produced.add(targetKey(result));
             } catch (IOException | RuntimeException ex) {
                 Logging.warn("[" + action + "] " + tr("log.errorIn", from, ex.getMessage()));
@@ -314,12 +321,13 @@ public final class RenameEngine {
                 }
             }
         }
-        return finish(action, renamed, failed, skipped, false);
+        return finish(action, history, renamed, failed, skipped, false);
     }
 
-    private static Result finish(RenameAction action, Map<File, File> renamed, Map<File, String> failed, List<File> skipped, boolean cancelled) {
-        if (action != RenameAction.TEST && !renamed.isEmpty()) {
-            History.get().add(renamed);
+    private static Result finish(RenameAction action, List<History.Element> history, Map<File, File> renamed, Map<File, String> failed,
+            List<File> skipped, boolean cancelled) {
+        if (!history.isEmpty()) {
+            History.get().add(history);
         }
         return new Result(renamed, failed, skipped, cancelled);
     }
@@ -388,28 +396,157 @@ public final class RenameEngine {
         Files.delete(f.toPath());
     }
 
-    /** Undoes a history sequence (target -> source). Returns the restored files. */
-    public static List<File> revert(List<History.Element> elements) {
-        List<File> restored = new ArrayList<>();
+    /** {@link RecycleBin#move}, replaceable in tests. */
+    @FunctionalInterface
+    interface Bin {
+        boolean move(File f) throws IOException;
+    }
+
+    /**
+     * Result of undoing history entries: the ones undone, the ones that failed (with a translated reason) and the
+     * copies left in place because there is no recycle bin ({@link #deleteCopies} after asking the user).
+     */
+    public record RevertResult(List<History.Element> reverted, Map<History.Element, String> failed,
+            List<History.Element> withoutTrash) {
+    }
+
+    /**
+     * Undoes history entries according to their action: a move (or an entry without action) is moved back, a copy goes
+     * to the recycle bin, a kept link is replaced by the file and a symbolic link is removed.
+     */
+    public static RevertResult revert(List<History.Element> elements) {
+        return revert(elements, RecycleBin::move);
+    }
+
+    static RevertResult revert(List<History.Element> elements, Bin bin) {
+        RevertResult result = new RevertResult(new ArrayList<>(), new LinkedHashMap<>(), new ArrayList<>());
         for (History.Element e : elements) {
-            File target = e.target();
-            File source = e.source();
             try {
-                if (!target.exists()) {
-                    Logging.warn(tr("log.notFound", target));
-                    continue;
+                if (e.action() == RenameAction.COPY) {
+                    checkCopy(e);
+                    if (!bin.move(e.target())) {
+                        result.withoutTrash().add(e);
+                        continue;
+                    }
+                } else {
+                    undo(e);
                 }
-                if (source.exists()) {
-                    Logging.warn(tr("log.originalExists", source));
-                    continue;
-                }
-                RenameAction.MOVE.rename(target, source);
-                restored.add(source);
-                Logging.info("[REVERT] " + target + " -> " + source);
-            } catch (IOException ex) {
-                Logging.warn("[REVERT] " + target + ": " + ex.getMessage());
+                reverted(result, e);
+            } catch (IOException | RuntimeException ex) {
+                failed(result, e, ex);
             }
         }
-        return restored;
+        return result;
+    }
+
+    /** Deletes copies for good, only after the user's yes. Each one is checked again first. */
+    public static RevertResult deleteCopies(List<History.Element> copies) {
+        RevertResult result = new RevertResult(new ArrayList<>(), new LinkedHashMap<>(), new ArrayList<>());
+        for (History.Element e : copies) {
+            try {
+                checkCopy(e);
+                Files.delete(e.target().toPath());
+                reverted(result, e);
+            } catch (IOException | RuntimeException ex) {
+                failed(result, e, ex);
+            }
+        }
+        return result;
+    }
+
+    private static void reverted(RevertResult result, History.Element e) {
+        result.reverted().add(e);
+        Logging.info("[REVERT] " + e.target() + " -> " + e.source());
+    }
+
+    private static void failed(RevertResult result, History.Element e, Exception ex) {
+        String reason = reason(ex);
+        result.failed().put(e, reason);
+        Logging.warn("[REVERT] " + e.target() + ": " + reason);
+    }
+
+    /** The message, preceded by the kind of error if it is missing or only says which file. */
+    private static String reason(Exception ex) {
+        String message = ex.getMessage();
+        if (message != null && !(ex instanceof FileSystemException f && f.getReason() == null)) {
+            return message;
+        }
+        return ex.getClass().getSimpleName() + (message == null ? "" : ": " + message);
+    }
+
+    /**
+     * The target must still be there; a link counts even if what it points to is gone, except in entries without
+     * action (a move: what was moved has to be reachable).
+     */
+    private static void checkTarget(History.Element e) throws IOException {
+        boolean found = e.action() == null ? e.target().exists() : Files.exists(e.target().toPath(), LinkOption.NOFOLLOW_LINKS);
+        if (!found) {
+            throw new IOException(tr("log.notFound", e.target()));
+        }
+    }
+
+    /**
+     * A copy can only be deleted if the original is still a file of its own (not a link, nor the copy under another
+     * path) with the size of the copy, and the copy is as it was made.
+     */
+    private static void checkCopy(History.Element e) throws IOException {
+        checkTarget(e);
+        File source = e.source();
+        File target = e.target();
+        if (!Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS) || Files.isSameFile(source.toPath(), target.toPath())) {
+            throw new IOException(tr("history.revert.originalMissing"));
+        }
+        if (e.action() != RenameAction.COPY || !Files.isRegularFile(target.toPath(), LinkOption.NOFOLLOW_LINKS)
+                || target.length() != e.size() || target.lastModified() != e.modified()) {
+            throw new IOException(tr("history.revert.copyChanged"));
+        }
+        if (source.length() != e.size()) {
+            throw new IOException(tr("history.revert.originalChanged"));
+        }
+    }
+
+    /** Undoes anything but a copy. */
+    private static void undo(History.Element e) throws IOException {
+        checkTarget(e);
+        File source = e.source();
+        File target = e.target();
+        if (e.action() == RenameAction.SYMLINK) {
+            if (!isLinkTo(target, source)) {
+                throw new IOException(tr("history.revert.linkChanged"));
+            }
+            Files.delete(target.toPath());
+            return;
+        }
+        boolean linked = e.action() == RenameAction.KEEPLINK && isLinkTo(source, target);
+        if (!linked && !Files.notExists(source.toPath(), LinkOption.NOFOLLOW_LINKS) && !isCaseOnlyRename(source, target)) {
+            throw new IOException(tr("log.originalExists", source));
+        }
+        if (linked) {
+            Files.delete(source.toPath());
+        }
+        try {
+            RenameAction.MOVE.rename(target, source);
+        } catch (IOException | RuntimeException ex) {
+            if (linked) {
+                try {
+                    Files.createSymbolicLink(source.toPath(), target.toPath().toAbsolutePath());
+                } catch (IOException | RuntimeException again) {
+                    Logging.warn("[REVERT] could not restore the link " + source + ": " + again.getMessage());
+                }
+            }
+            throw ex;
+        }
+    }
+
+    /** "dark.mkv" renamed to "Dark.mkv": where the case is ignored, something at the source is the target itself. */
+    private static boolean isCaseOnlyRename(File source, File target) throws IOException {
+        return CASE_INSENSITIVE_FS && source.getAbsolutePath().equalsIgnoreCase(target.getAbsolutePath())
+                && Files.isSameFile(source.toPath(), target.toPath());
+    }
+
+    private static boolean isLinkTo(File link, File file) throws IOException {
+        Path path = link.toPath().toAbsolutePath();
+        return Files.isSymbolicLink(path)
+                && targetKey(path.resolveSibling(Files.readSymbolicLink(path)).toFile()).equals(targetKey(file));
     }
 }
